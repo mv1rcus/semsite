@@ -47,24 +47,27 @@ export const createVerifiedCheckout = createServerFn({ method: "POST" })
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
       const plan = VERIFIED_PLANS.find(p => p.id === data.priceId);
       const isRecurring = price.type === "recurring";
+      if (isRecurring) return { error: "O preço configurado para este plano precisa ser pagamento único." };
+      const productId = typeof price.product === "string" ? price.product : price.product?.id;
+      if (!productId || !plan) return { error: "Produto ou valor do plano não encontrado." };
       // Pagamento à vista (plano anual no Pix): descreve a cobrança pra ela aparecer
       // com nome no painel de pagamentos.
       let description: string | undefined;
       if (!isRecurring) {
-        const productId = typeof price.product === "string" ? price.product : price.product?.id;
-        if (productId) description = (await stripe.products.retrieve(productId)).name;
+        description = (await stripe.products.retrieve(productId)).name;
       }
       const session = await stripe.checkout.sessions.create({
-        line_items: [{ price: price.id, quantity: 1 }],
-        mode: isRecurring ? "subscription" : "payment",
+        adaptive_pricing: { enabled: false },
+        line_items: [{ price_data: { currency: "brl", product: productId, unit_amount: plan.amountCents }, quantity: 1 }],
+        mode: "payment",
         ui_mode: "embedded_page",
         locale: "pt-BR",
         return_url: data.returnUrl,
         customer,
         // Cartão cobre crédito, débito, Apple Pay e Google Pay; Pix só em pagamento único. Boleto fica de fora.
-        ...(isRecurring ? {} : { allowed_payment_method_types: ["card", "pix"] as ("card" | "pix")[] }),
+        allowed_payment_method_types: ["card", "pix"],
         // Automatic tax isn't supported for this seller account country, so no tax automation is added.
-        metadata: { userId, managed_payments: "false", ...(plan?.months ? { paid_months: String(plan.months) } : {}) },
+        metadata: { userId, managed_payments: "false", paid_months: String(plan.months) },
         // Checkout com a cara do SemSite: fundo escuro do app, botão no rosa da marca,
         // cantos arredondados (radius 12px do app) e Titillium Web, a fonte aceita pelo
         // Checkout mais próxima da Barlow do site.
@@ -76,9 +79,7 @@ export const createVerifiedCheckout = createServerFn({ method: "POST" })
           display_name: "SemSite",
           // Sem `icon`: a API rejeita branding icon com ui_mode embedded_page.
         },
-        ...(isRecurring
-          ? { subscription_data: { metadata: { userId } } }
-          : { payment_intent_data: { ...(description ? { description } : {}), metadata: { userId } } }),
+        payment_intent_data: { ...(description ? { description } : {}), metadata: { userId } },
       });
       return { clientSecret: session.client_secret ?? "" };
     } catch (error) {

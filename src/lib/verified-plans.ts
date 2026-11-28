@@ -5,6 +5,7 @@ export type VerifiedPlan = {
   id: VerifiedPriceId;
   label: string;
   price: string;
+  amountCents: number;
   period: string;
   note?: string;
   /** Meses de selo que um pagamento à vista entrega; ausente = assinatura que renova sozinha. */
@@ -19,6 +20,7 @@ export const VERIFIED_PLANS: VerifiedPlan[] = [
     id: "verificado_mensal_avista",
     label: "1 mês",
     price: "R$ 8,99",
+    amountCents: 899,
     period: "por mês",
     note: "30 dias de selo",
     months: 1,
@@ -29,6 +31,7 @@ export const VERIFIED_PLANS: VerifiedPlan[] = [
     id: "verificado_anual_avista",
     label: "1 ano",
     price: "R$ 69,90",
+    amountCents: 6990,
     period: "por ano",
     note: "12 meses de selo",
     months: 12,
