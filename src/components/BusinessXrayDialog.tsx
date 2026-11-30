@@ -21,7 +21,7 @@ export function BusinessXrayDialog({ lead, city, close }: { lead: Lead; city: st
   };
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Raio-X: {lead.name}</DialogTitle>
           <DialogDescription>Leitura rápida do negócio antes de abordar.</DialogDescription>
@@ -41,7 +41,7 @@ export function BusinessXrayDialog({ lead, city, close }: { lead: Lead; city: st
           </div>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Resultado da conferência">
             {STATUS_OPTIONS.map((o) => (
-              <button key={o.value} type="button" role="radio" aria-checked={status === o.value} onClick={() => pick(o.value)} className={`rounded-md border px-2.5 py-1 text-xs ${status === o.value ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground"}`}>{o.label}</button>
+              <button key={o.value} type="button" role="radio" aria-checked={status === o.value} onClick={() => pick(o.value)} className={`rounded-md border px-2.5 py-1 text-xs ${status === o.value ? "border-primary bg-primary font-semibold text-primary-foreground" : "text-muted-foreground"}`}>{o.label}</button>
             ))}
           </div>
           <p className="rounded-md bg-muted p-3 text-sm">{siteStatusText(status)}</p>
