@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, X, Minus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { type Lead } from "@/lib/leads";
+import { loadSiteStatus, saveSiteStatus } from "@/lib/site-check";
 import { buildBusinessXray, buildSiteCheck, siteStatusText, type SiteCheckStatus } from "@/lib/business-xray";
 
 const STATUS_OPTIONS: { value: SiteCheckStatus; label: string }[] = [
@@ -10,20 +11,13 @@ const STATUS_OPTIONS: { value: SiteCheckStatus; label: string }[] = [
   { value: "has", label: "Achei um site" },
 ];
 
-function loadStatus(id: string): SiteCheckStatus {
-  try {
-    const v = localStorage.getItem(`semsite:sitecheck:${id}`);
-    return v === "none" || v === "has" ? v : "unknown";
-  } catch { return "unknown"; }
-}
-
 export function BusinessXrayDialog({ lead, city, close }: { lead: Lead; city: string; close: () => void }) {
-  const x = buildBusinessXray(lead, city);
+  const [status, setStatus] = useState<SiteCheckStatus>(() => loadSiteStatus(lead.id));
+  const x = buildBusinessXray(lead, city, status);
   const check = buildSiteCheck(lead, city);
-  const [status, setStatus] = useState<SiteCheckStatus>(() => loadStatus(lead.id));
   const pick = (v: SiteCheckStatus) => {
     setStatus(v);
-    try { localStorage.setItem(`semsite:sitecheck:${lead.id}`, v); } catch { /* sem armazenamento */ }
+    saveSiteStatus(lead.id, v);
   };
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
