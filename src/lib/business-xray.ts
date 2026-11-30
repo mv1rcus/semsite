@@ -9,6 +9,12 @@ export type BusinessXray = {
   niche: string; channel: string; opportunity: string;
 };
 
+function siteRow(s: SiteCheckStatus): Pick<XrayItem, "value" | "ok"> {
+  if (s === "none") return { value: "Conferido: sem site", ok: false };
+  if (s === "has") return { value: "Você achou um site", ok: true };
+  return { value: "Não consta nos dados da busca", ok: false };
+}
+
 function profileUrl(raw: string, base: string): string {
   const v = raw.trim();
   if (/^https?:\/\//i.test(v)) return v;
@@ -23,11 +29,11 @@ function whatsappUrl(lead: Lead): string | undefined {
 }
 
 /** Raio-X do negócio: leitura rápida do lead só com os dados que a busca já trouxe. Sem custo e sem consulta externa. */
-export function buildBusinessXray(lead: Lead, city: string): BusinessXray {
+export function buildBusinessXray(lead: Lead, city: string, siteStatus: SiteCheckStatus = "unknown"): BusinessXray {
   const mobile = isMobilePhone(lead);
   const hasPhone = !!(lead.phone || lead.intlPhone);
   const presence: XrayItem[] = [
-    { label: "Site próprio", value: "Não consta nos dados da busca", ok: false },
+    { label: "Site próprio", ...siteRow(siteStatus) },
     { label: "WhatsApp", value: mobile ? "Abrir conversa" : hasPhone ? "Só telefone fixo" : "Sem telefone", ok: mobile, ...(mobile && whatsappUrl(lead) ? { href: whatsappUrl(lead)! } : {}) },
     { label: "E-mail", value: lead.email ? lead.email : "Não encontrado", ok: !!lead.email, ...(lead.email ? { href: `mailto:${lead.email}` } : {}) },
     { label: "Instagram", value: lead.instagram ? `@${lead.instagram.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "")}` : "Não encontrado", ok: !!lead.instagram, ...(lead.instagram ? { href: profileUrl(lead.instagram, "https://instagram.com/") } : {}) },
@@ -44,7 +50,13 @@ export function buildBusinessXray(lead: Lead, city: string): BusinessXray {
   const channel = mobile ? "WhatsApp: celular, é o caminho mais rápido." : hasPhone ? "Ligação: o número é fixo, ligue pra oferecer." : lead.instagram ? `Instagram: mande direct pra @${lead.instagram}.` : lead.email ? "E-mail: é o único contato direto." : "Sem contato direto. Vá pelo Google Maps.";
   const heat = leadHeat(lead);
   const { reasons } = leadHeatScore(lead);
-  const opportunity = `${lead.name}${niche ? ` (${niche})` : ""} não tem site nos dados da busca${city ? ` em ${city}` : ""}. Isso não prova que não exista: confira antes de abordar. Se não houver, quem procura no Google não acha e acaba no concorrente.`;
+  const where = city ? ` em ${city}` : "";
+  const name = `${lead.name}${niche ? ` (${niche})` : ""}`;
+  const opportunity = siteStatus === "none"
+    ? `${name} não tem site${where}, conferido por você. Quem procura no Google não acha e acaba no concorrente.`
+    : siteStatus === "has"
+      ? `Você achou um site de ${name}${where}. Não ofereça um site novo.`
+      : `${name} não tem site nos dados da busca${where}. Isso não prova que não exista: confira antes de abordar. Se não houver, quem procura no Google não acha e acaba no concorrente.`;
   return { heat, heatLabel: HEAT_LABEL[heat], reasons, presence, reputation, niche, channel, opportunity };
 }
 
