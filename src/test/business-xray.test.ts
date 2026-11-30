@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBusinessXray } from "@/lib/business-xray";
+import { buildBusinessXray, buildSiteCheck, siteStatusText } from "@/lib/business-xray";
 import type { Lead } from "@/lib/leads";
 
 const base: Lead = { id: "1", name: "Porti Pizza Bar", address: "Rua A, 1 - Varginha - MG", phone: "+5535991526767", intlPhone: null, rating: 4.6, reviews: 120, category: "pizzaria", mapsUrl: "https://maps.example/x", email: "a@b.com", facebook: "fb.com/x" };
@@ -31,5 +31,22 @@ describe("raio-x do negocio", () => {
     expect(href("WhatsApp")).toBe("https://wa.me/5535991526767");
     expect(href("E-mail")).toBe("mailto:a@b.com");
     expect(href("Site próprio")).toBeUndefined();
+  });
+  it("nao afirma que o negocio nao tem site", () => {
+    const x = buildBusinessXray(base, "Varginha");
+    expect(x.presence.find((i) => i.label === "Site próprio")?.value).toBe("Não consta nos dados da busca");
+    expect(x.opportunity).toMatch(/dados da busca/);
+    expect(x.opportunity).toMatch(/não prova/);
+  });
+  it("monta links de conferencia", () => {
+    const c = buildSiteCheck({ ...base, instagram: "@porti" }, "Varginha");
+    expect(c.links[0].href).toContain("google.com/search?q=");
+    expect(c.links[0].href).toContain(encodeURIComponent("Porti Pizza Bar"));
+    expect(c.links.map((l) => l.label)).toContain("Ver link na bio do Instagram");
+    expect(buildSiteCheck({ ...base, mapsUrl: null }, "").links.some((l) => l.label === "Ver no Google Maps")).toBe(false);
+  });
+  it("texto do resultado da conferencia", () => {
+    expect(siteStatusText("has")).toMatch(/Não ofereça/);
+    expect(siteStatusText("unknown")).toMatch(/Ainda não/);
   });
 });
