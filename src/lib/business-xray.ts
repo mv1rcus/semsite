@@ -27,7 +27,7 @@ export function buildBusinessXray(lead: Lead, city: string): BusinessXray {
   const mobile = isMobilePhone(lead);
   const hasPhone = !!(lead.phone || lead.intlPhone);
   const presence: XrayItem[] = [
-    { label: "Site próprio", value: "Não encontrado", ok: false },
+    { label: "Site próprio", value: "Não consta nos dados da busca", ok: false },
     { label: "WhatsApp", value: mobile ? "Abrir conversa" : hasPhone ? "Só telefone fixo" : "Sem telefone", ok: mobile, ...(mobile && whatsappUrl(lead) ? { href: whatsappUrl(lead)! } : {}) },
     { label: "E-mail", value: lead.email ? lead.email : "Não encontrado", ok: !!lead.email, ...(lead.email ? { href: `mailto:${lead.email}` } : {}) },
     { label: "Instagram", value: lead.instagram ? `@${lead.instagram.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "")}` : "Não encontrado", ok: !!lead.instagram, ...(lead.instagram ? { href: profileUrl(lead.instagram, "https://instagram.com/") } : {}) },
@@ -44,6 +44,25 @@ export function buildBusinessXray(lead: Lead, city: string): BusinessXray {
   const channel = mobile ? "WhatsApp: celular, é o caminho mais rápido." : hasPhone ? "Ligação: o número é fixo, ligue pra oferecer." : lead.instagram ? `Instagram: mande direct pra @${lead.instagram}.` : lead.email ? "E-mail: é o único contato direto." : "Sem contato direto. Vá pelo Google Maps.";
   const heat = leadHeat(lead);
   const { reasons } = leadHeatScore(lead);
-  const opportunity = `${lead.name}${niche ? ` (${niche})` : ""} não tem site${city ? ` em ${city}` : ""}. Quem procura no Google não acha e acaba no concorrente.`;
+  const opportunity = `${lead.name}${niche ? ` (${niche})` : ""} não tem site nos dados da busca${city ? ` em ${city}` : ""}. Isso não prova que não exista: confira antes de abordar. Se não houver, quem procura no Google não acha e acaba no concorrente.`;
   return { heat, heatLabel: HEAT_LABEL[heat], reasons, presence, reputation, niche, channel, opportunity };
+}
+
+export type SiteCheckStatus = "unknown" | "none" | "has";
+export type SiteCheck = { note: string; links: { label: string; href: string }[] };
+
+/** Conferência manual antes da abordagem. A busca só diz que não há site nos dados abertos, não que o negócio não tenha um. Sem consulta externa nem custo. */
+export function buildSiteCheck(lead: Lead, city: string): SiteCheck {
+  const q = [`"${lead.name}"`, city].filter(Boolean).join(" ");
+  const links: SiteCheck["links"] = [{ label: "Pesquisar no Google", href: `https://www.google.com/search?q=${encodeURIComponent(`${q} site`)}` }];
+  if (lead.instagram) links.push({ label: "Ver link na bio do Instagram", href: profileUrl(lead.instagram, "https://instagram.com/") });
+  if (lead.facebook) links.push({ label: "Ver página no Facebook", href: profileUrl(lead.facebook, "https://facebook.com/") });
+  if (lead.mapsUrl) links.push({ label: "Ver no Google Maps", href: lead.mapsUrl });
+  return { note: "A busca não achou site nos dados abertos. Isso não prova que o negócio não tenha um. Confira nos links e marque o resultado.", links };
+}
+
+export function siteStatusText(s: SiteCheckStatus): string {
+  if (s === "none") return "Você conferiu e não achou site. Pode abordar oferecendo um.";
+  if (s === "has") return "Você achou um site. Não ofereça um site novo: fale em melhorar ou renovar o que já existe.";
+  return "Ainda não conferido.";
 }
