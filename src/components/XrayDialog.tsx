@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { isMobilePhone, type Lead } from "@/lib/leads";
 import { buildScript } from "@/lib/xray";
+import { loadSiteStatus } from "@/lib/site-check";
 
 function CopyBtn({ text }: { text: string }) {
   const [ok, setOk] = useState(false);
@@ -11,7 +12,7 @@ function CopyBtn({ text }: { text: string }) {
 }
 
 export function XrayDialog({ lead, city, close }: { lead: Lead; others?: Lead[]; city: string; close: () => void }) {
-  const { pain, objections, message } = buildScript(lead, city);
+  const { pain, objections, message } = buildScript(lead, city, loadSiteStatus(lead.id));
   const digits = (lead.intlPhone || lead.phone || "").replace(/\D/g, "");
   const wa = isMobilePhone(lead) && digits ? `https://wa.me/${digits.startsWith("55") ? digits : `55${digits}`}?text=${encodeURIComponent(message)}` : null;
   return (

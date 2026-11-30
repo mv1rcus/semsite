@@ -1,5 +1,6 @@
 import type { Lead } from "./leads";
 import { detectNiche } from "./business-niche";
+import type { SiteCheckStatus } from "./business-xray";
 
 export type Script = { pain: string; objections: { q: string; a: string }[]; message: string };
 
@@ -14,7 +15,7 @@ const sectors: { match: RegExp; pain: string }[] = [
   { match: /pet|veterin|banho e tosa/i, pain: "Dono de pet procura no Google quem é de confiança e perto. Sem site com serviços e contato fácil, ele escolhe outro lugar." },
 ];
 
-export function buildScript(lead: Lead, city: string): Script {
+export function buildScript(lead: Lead, city: string, siteStatus: SiteCheckStatus = "unknown"): Script {
   // Ramo já resolvido (nome + categoria) primeiro; só então o texto bruto, sempre casando no começo da palavra.
   const niche = detectNiche(lead.name, lead.category);
   const text = `${lead.category ?? ""} ${lead.name}`;
@@ -23,6 +24,7 @@ export function buildScript(lead: Lead, city: string): Script {
     ?? "Quem procura esse serviço na cidade pesquisa no Google e escolhe quem aparece com página própria. Sem site, esses clientes vão para a concorrência.";
   const good = lead.rating !== null && lead.rating >= 4 && (lead.reviews ?? 0) > 0;
   const where = city ? ` aqui em ${city}` : "";
+  const siteLine = siteStatus === "none" ? " Notei que ainda não têm site." : siteStatus === "has" ? "" : " Não encontrei um site de vocês.";
   return {
     pain,
     objections: [
@@ -30,6 +32,6 @@ export function buildScript(lead: Lead, city: string): Script {
       { q: "\"Tá caro / não tenho dinheiro agora\"", a: "Entendo! Pensa assim: basta um ou dois clientes novos vindos do Google para o site se pagar. E depois ele continua trazendo clientes todo mês." },
       { q: "\"Vou pensar\"", a: "Claro! Só te aviso que consigo entregar em uma semana e estou fechando poucos projetos este mês. Se quiser, já te mostro como ficaria o seu, sem compromisso." },
     ],
-    message: `Olá, ${lead.name}! Conheci vocês${where}${good ? ` com nota ${lead.rating} — parabéns pelo trabalho!` : "."} Notei que ainda não têm site. ${pain} Faço sites profissionais e entrego em uma semana. Posso te mostrar como ficaria o de vocês?`,
+    message: `Olá, ${lead.name}! Conheci vocês${where}${good ? ` com nota ${lead.rating} — parabéns pelo trabalho!` : "."}${siteLine} ${pain} Faço sites profissionais e entrego em uma semana. Posso te mostrar como ficaria o de vocês?`,
   };
 }
