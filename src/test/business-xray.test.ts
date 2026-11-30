@@ -40,13 +40,21 @@ describe("raio-x do negocio", () => {
   });
   it("monta links de conferencia", () => {
     const c = buildSiteCheck({ ...base, instagram: "@porti" }, "Varginha");
-    expect(c.links[0].href).toContain("google.com/search?q=");
-    expect(c.links[0].href).toContain(encodeURIComponent("Porti Pizza Bar"));
+    expect(c.links[0]!.href).toContain("google.com/search?q=");
+    expect(c.links[0]!.href).toContain(encodeURIComponent("Porti Pizza Bar"));
     expect(c.links.map((l) => l.label)).toContain("Ver link na bio do Instagram");
     expect(buildSiteCheck({ ...base, mapsUrl: null }, "").links.some((l) => l.label === "Ver no Google Maps")).toBe(false);
   });
   it("texto do resultado da conferencia", () => {
     expect(siteStatusText("has")).toMatch(/Não ofereça/);
     expect(siteStatusText("unknown")).toMatch(/Ainda não/);
+  });
+  it("rotulo e oportunidade acompanham a conferencia", () => {
+    const none = buildBusinessXray(base, "Varginha", "none");
+    expect(none.presence.find((i) => i.label === "Site próprio")?.value).toBe("Conferido: sem site");
+    expect(none.opportunity).toMatch(/conferido por você/);
+    const has = buildBusinessXray(base, "Varginha", "has");
+    expect(has.presence.find((i) => i.label === "Site próprio")?.ok).toBe(true);
+    expect(has.opportunity).toMatch(/Não ofereça/);
   });
 });
