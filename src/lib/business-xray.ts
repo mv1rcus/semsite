@@ -41,11 +41,12 @@ export function buildBusinessXray(lead: Lead, city: string, siteStatus: SiteChec
     { label: "Google Maps", value: lead.mapsUrl ? "Abrir no Google Maps" : "Sem link", ok: !!lead.mapsUrl, ...(lead.mapsUrl ? { href: lead.mapsUrl } : {}) },
   ];
   const rating = lead.rating, reviews = lead.reviews ?? 0;
+  const none = siteStatus === "none";
   let reputation: BusinessXray["reputation"];
-  if (rating == null) reputation = { text: "Sem avaliações públicas. Dá pra falar que a pessoa ainda não é achada nem avaliada online.", tone: "sem-dados" };
-  else if (rating >= 4.5 && reviews >= 20) reputation = { text: `Nota ${rating} com ${reviews} avaliações. Clientes gostam, só falta um site pra transformar isso em mais contato.`, tone: "forte" };
-  else if (rating >= 4) reputation = { text: `Nota ${rating} com ${reviews} avaliações. Boa base, um site ajuda a mostrar isso melhor.`, tone: "media" };
-  else reputation = { text: `Nota ${rating} com ${reviews} avaliações. Um site bem feito ajuda a contar a história do negócio.`, tone: "fraca" };
+  if (rating == null) reputation = { text: none ? "Sem avaliações públicas. Dá pra falar que a pessoa ainda não é achada nem avaliada online." : "Sem avaliações nos dados da busca. Confira no Google antes de falar de reputação.", tone: "sem-dados" };
+  else if (rating >= 4.5 && reviews >= 20) reputation = { text: `Nota ${rating} com ${reviews} avaliações. Clientes gostam.${none ? " Só falta um site pra transformar isso em mais contato." : ""}`, tone: "forte" };
+  else if (rating >= 4) reputation = { text: `Nota ${rating} com ${reviews} avaliações. Boa base.${none ? " Um site ajuda a mostrar isso melhor." : ""}`, tone: "media" };
+  else reputation = { text: `Nota ${rating} com ${reviews} avaliações.${none ? " Um site bem feito ajuda a contar a história do negócio." : ""}`, tone: "fraca" };
   const niche = detectNiche(lead.name, lead.category);
   const channel = mobile ? "WhatsApp: celular, é o caminho mais rápido." : hasPhone ? "Ligação: o número é fixo, ligue pra oferecer." : lead.instagram ? `Instagram: mande direct pra @${lead.instagram}.` : lead.email ? "E-mail: é o único contato direto." : "Sem contato direto. Vá pelo Google Maps.";
   const heat = leadHeat(lead);
