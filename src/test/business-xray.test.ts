@@ -57,4 +57,15 @@ describe("raio-x do negocio", () => {
     expect(has.presence.find((i) => i.label === "Site próprio")?.ok).toBe(true);
     expect(has.opportunity).toMatch(/Não ofereça/);
   });
+  it("reputacao nao afirma falta de site fora do estado conferido", () => {
+    const strong = (st: "unknown" | "none" | "has") => buildBusinessXray(base, "", st).reputation.text;
+    expect(strong("unknown")).not.toMatch(/site/i);
+    expect(strong("has")).not.toMatch(/site/i);
+    expect(strong("none")).toMatch(/falta um site/);
+    const semDados = { ...base, rating: null, reviews: null };
+    expect(buildBusinessXray(semDados, "", "unknown").reputation.text).toMatch(/dados da busca/);
+    expect(buildBusinessXray(semDados, "", "has").reputation.text).not.toMatch(/não é achada/);
+    expect(buildBusinessXray({ ...base, rating: 4.1, reviews: 10 }, "", "has").reputation.text).not.toMatch(/site/i);
+    expect(buildBusinessXray({ ...base, rating: 3.2, reviews: 10 }, "", "unknown").reputation.text).not.toMatch(/site/i);
+  });
 });
