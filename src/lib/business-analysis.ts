@@ -20,6 +20,15 @@ export const businessAnalysisOutput = z.object({
   opening: z.string().min(1).max(800),
 });
 export type BusinessAnalysis = z.infer<typeof businessAnalysisOutput>;
+export type Opening = { label: string; text: string };
+export type FollowUp = { label: string; when: string; text: string };
+export type LocalAnalysis = BusinessAnalysis & { openings: Opening[]; followUps: FollowUp[] };
+
+/** Acrescenta a assinatura do vendedor ao texto de acompanhamento. */
+export function withSignature(text: string, senderName: string) {
+  const name = senderName.trim();
+  return name ? `${text}\n\n${name}` : text;
+}
 
 export function analysisMessage(opening: string, senderName: string) {
   const name = senderName.trim();

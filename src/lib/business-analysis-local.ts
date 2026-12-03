@@ -1,18 +1,9 @@
-import type { BusinessAnalysis, BusinessAnalysisInput } from "./business-analysis";
+import type { BusinessAnalysis, BusinessAnalysisInput, FollowUp, LocalAnalysis, Opening } from "./business-analysis";
+export { withSignature, type FollowUp, type LocalAnalysis, type Opening } from "./business-analysis";
 
 // Análise 100% local e determinística: usa apenas os dados informados manualmente,
 // sem chamar IA e sem consumir saldo. A versão com IA fica reservada para o plano Pro
 // (src/lib/business-analysis.functions.ts), fora do alcance desta página.
-
-export type Opening = { label: string; text: string };
-export type FollowUp = { label: string; when: string; text: string };
-export type LocalAnalysis = BusinessAnalysis & { openings: Opening[]; followUps: FollowUp[] };
-
-/** Acrescenta a assinatura do vendedor ao texto de acompanhamento. */
-export function withSignature(text: string, senderName: string) {
-  const name = senderName.trim();
-  return name ? `${text}\n\n${name}` : text;
-}
 
 const norm = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 

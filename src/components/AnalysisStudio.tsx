@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles, Building2, ArrowRight, Copy, MessageCircle, Target, ListChecks, History, Trash2, PanelsTopLeft, UserPlus } from "lucide-react";
+import { Sparkles, Building2, ArrowRight, Copy, MessageCircle, Target, ListChecks, History, Trash2, PanelsTopLeft, UserPlus, Loader2 } from "lucide-react";
 import { ProspectTabs } from "@/components/ProspectTabs";
 import { OceanScene } from "@/components/OceanScene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { businessAnalysisInput, analysisMessage, analysisWhatsApp, type BusinessAnalysisInput } from "@/lib/business-analysis";
-import { analyzeBusinessLocally, withSignature, type LocalAnalysis } from "@/lib/business-analysis-local";
+import { businessAnalysisInput, analysisMessage, analysisWhatsApp, withSignature, type BusinessAnalysisInput, type LocalAnalysis } from "@/lib/business-analysis";
+import { runLocalBusinessAnalysis } from "@/lib/business-analysis-local.functions";
 import { ANALYSIS_HISTORY_KEY, ANALYSIS_PREFILL_KEY, leadFromAnalysis, parseHistory, parsePrefill, removeEntry, saveEntry, type AnalysisEntry } from "@/lib/analysis-history";
 import { draftForClient } from "@/lib/demonstrations";
 import { useFollowUp } from "@/lib/use-follow-up";
@@ -30,13 +30,22 @@ export function AnalysisStudio() {
   const [message, setMessage] = useState("");
   const [phone, setPhone] = useState("");
   const [notice, setNotice] = useState("");
+  const [running, setRunning] = useState(false);
   function readHistory() { try { return parseHistory(localStorage.getItem(ANALYSIS_HISTORY_KEY)); } catch { return []; } }
   function writeHistory(list: AnalysisEntry[]) { setHistory(list); try { localStorage.setItem(ANALYSIS_HISTORY_KEY, JSON.stringify(list)); } catch { /* sem storage: segue sem histórico */ } }
-  function run(input: BusinessAnalysisInput, phoneValue: string, id?: string) {
-    const analysis = analyzeBusinessLocally(input);
-    setResult({ name: input.name, analysis, input }); setOpening(0); setLeadId(id);
-    setMessage(analysisMessage(analysis.openings[0]!.text, input.senderName));
-    writeHistory(saveEntry(readHistory(), input, phoneValue, id));
+  async function run(input: BusinessAnalysisInput, phoneValue: string, id?: string) {
+    setRunning(true);
+    setError("");
+    try {
+      const analysis = await runLocalBusinessAnalysis({ data: input });
+      setResult({ name: input.name, analysis, input }); setOpening(0); setLeadId(id);
+      setMessage(analysisMessage(analysis.openings[0]!.text, input.senderName));
+      writeHistory(saveEntry(readHistory(), input, phoneValue, id));
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Não foi possível gerar a análise agora.");
+    } finally {
+      setRunning(false);
+    }
   }
   useEffect(() => {
     const senderName = loadMessageSettings().senderName;
@@ -47,7 +56,7 @@ export function AnalysisStudio() {
     const filled = { ...initial, ...prefill.form, senderName };
     setForm(filled); setPhone(prefill.phone);
     const parsed = businessAnalysisInput.safeParse(filled);
-    if (parsed.success) run(parsed.data, prefill.phone, prefill.leadId); else setLeadId(prefill.leadId);
+    if (parsed.success) void run(parsed.data, prefill.phone, prefill.leadId); else setLeadId(prefill.leadId);
   }, []);
   function update(key: keyof BusinessAnalysisInput, value: string) { setForm(previous => ({ ...previous, [key]: value })); }
   function submit(event: React.FormEvent) {
@@ -55,11 +64,11 @@ export function AnalysisStudio() {
     const parsed = businessAnalysisInput.safeParse(form);
     if (!parsed.success) { setError(parsed.error.issues[0]?.message || "Revise os dados do estabelecimento."); return; }
     setError(""); setNotice("");
-    run(parsed.data, phone, leadId);
+    void run(parsed.data, phone, leadId);
   }
   function reopen(entry: AnalysisEntry) {
     setForm({ ...entry.form, senderName: form.senderName || entry.form.senderName }); setPhone(entry.phone); setError(""); setNotice("");
-    run({ ...entry.form, senderName: form.senderName || entry.form.senderName }, entry.phone, entry.leadId);
+    void run({ ...entry.form, senderName: form.senderName || entry.form.senderName }, entry.phone, entry.leadId);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function chooseOpening(index: number) {
@@ -111,7 +120,7 @@ export function AnalysisStudio() {
             <label className="block space-y-2"><span className="text-sm font-semibold">Seu nome</span><Input maxLength={80} value={form.senderName} onChange={e => update("senderName", e.target.value)} placeholder="Nome para a apresentação" /></label>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">Informe apenas dados comerciais, sem dados sensíveis. A análise é feita no seu navegador, sem uso de IA e sem custo.</p>
-          <Button type="submit" size="lg" className="w-full"><Sparkles />{result ? "Gerar nova análise" : "Identificar oportunidades"}<ArrowRight /></Button>
+          <Button type="submit" size="lg" className="w-full" disabled={running}>{running ? <Loader2 className="animate-spin" /> : <Sparkles />}{running ? "Analisando..." : result ? "Gerar nova análise" : "Identificar oportunidades"}<ArrowRight /></Button>
           {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">{error}</p>}
         </form>
         <div className="min-w-0 border-t pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">

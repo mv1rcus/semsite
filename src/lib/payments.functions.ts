@@ -25,14 +25,36 @@ async function resolveOrCreateCustomer(stripe: Stripe, options: { email?: string
 }
 
 const isEnv = (e: unknown): e is StripeEnv => e === "sandbox" || e === "live";
+const ALLOWED_HTTPS_HOSTS = new Set([
+  "semsite.lovable.app",
+  "id-preview--bfc75770-c051-4758-a3d7-9b6b3cdcc8cd.lovable.app",
+]);
+const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+function resolveSafeReturnUrl(raw: unknown, path: "/verificado" | "/verificado?pago=1"): string {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 500) {
+    throw new Error("Endereço de retorno inválido");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("Endereço de retorno inválido");
+  }
+  const isAllowedHttps = parsed.protocol === "https:" && ALLOWED_HTTPS_HOSTS.has(parsed.hostname);
+  const isAllowedLocal = parsed.protocol === "http:" && ALLOWED_LOCAL_HOSTS.has(parsed.hostname);
+  if (!isAllowedHttps && !isAllowedLocal) {
+    throw new Error("Endereço de retorno inválido");
+  }
+  return `${parsed.origin}${path}`;
+}
 
 export const createVerifiedCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { priceId: VerifiedPriceId; returnUrl: string; environment: StripeEnv }) => {
     if (!VERIFIED_PRICE_IDS.includes(d.priceId)) throw new Error("Plano inválido");
     if (!isEnv(d.environment)) throw new Error("Ambiente inválido");
-    if (!/^https?:\/\//.test(d.returnUrl) || d.returnUrl.length > 500) throw new Error("Endereço de retorno inválido");
-    return d;
+    return { ...d, returnUrl: resolveSafeReturnUrl(d.returnUrl, "/verificado?pago=1") };
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     const { supabase, userId } = context;
@@ -91,7 +113,7 @@ export const createVerifiedPortal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { returnUrl: string; environment: StripeEnv }) => {
     if (!isEnv(d.environment)) throw new Error("Ambiente inválido");
-    return d;
+    return { ...d, returnUrl: resolveSafeReturnUrl(d.returnUrl, "/verificado") };
   })
   .handler(async ({ data, context }): Promise<{ url: string } | { error: string }> => {
     const { data: sub } = await context.supabase.from("subscriptions").select("stripe_customer_id")

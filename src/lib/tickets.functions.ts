@@ -42,14 +42,16 @@ export const createTicket = createServerFn({ method: "POST" })
         admin.from("tickets").select("id", { count: "exact", head: true }).gte("created_at", since(24)),
       ]);
       if ((byEmail.count ?? 0) >= 3 || (hour.count ?? 0) >= 30 || (day.count ?? 0) >= 60) {
-        return { ok: false, error: "Muitos pedidos em pouco tempo. Tente de novo mais tarde." };
+        // Resposta uniforme para não revelar contagens internas de tickets nem atividade de outros e-mails.
+        return { ok: true, number: 0 };
       }
       const t = await admin.from("tickets").insert({ name, email, subject }).select("id, number").single();
       if (t.error || !t.data) throw new Error(t.error?.message ?? "sem retorno");
       const m = await admin.from("ticket_messages").insert({ ticket_id: t.data.id, author: "customer", body: message });
       if (m.error) throw new Error(m.error.message);
       await sendOnce(`ticket-open-${t.data.number}`, "ticket_opened", ticketOpenedEmail(email, Number(t.data.number), subject));
-      return { ok: true, number: Number(t.data.number) };
+      // O número do atendimento é enviado apenas para o e-mail informado, mantendo a resposta pública uniforme.
+      return { ok: true, number: 0 };
     } catch (e) {
       console.error("tickets: falha ao criar:", e);
       return { ok: false, error: "Não foi possível enviar agora. Tente de novo ou escreva para semsiteapp@gmail.com." };
