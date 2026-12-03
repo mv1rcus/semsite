@@ -24,6 +24,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           client_id: string
@@ -54,6 +55,7 @@ export type Database = {
           place_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           created_at?: string
@@ -83,6 +85,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -109,12 +112,38 @@ export type Database = {
           },
         ]
       }
+      email_log: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          kind: string
+          subject: string | null
+          to_email: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          kind: string
+          subject?: string | null
+          to_email?: string | null
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          kind?: string
+          subject?: string | null
+          to_email?: string | null
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string
           follower_id: string
           following_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id?: string
@@ -131,17 +160,18 @@ export type Database = {
         Row: {
           cache_key: string
           created_at: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
           created_at?: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           cache_key?: string
           created_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -154,6 +184,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -193,6 +224,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -219,6 +251,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -248,6 +281,7 @@ export type Database = {
           media_type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -272,6 +306,7 @@ export type Database = {
           liker_id: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           liker_id?: string
@@ -297,6 +332,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string
           banner_url?: string | null
@@ -329,6 +365,7 @@ export type Database = {
           day: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day: string
@@ -350,7 +387,7 @@ export type Database = {
           expires_at: string | null
           google_rating: number | null
           google_rating_count: number | null
-          google_reviews: Json
+          google_reviews: NonNullable<Json>
           headline: string
           id: string
           last_opened_at: string | null
@@ -363,6 +400,7 @@ export type Database = {
           show_in_portfolio: boolean
           slug: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string
           category: string
@@ -371,7 +409,7 @@ export type Database = {
           expires_at?: string | null
           google_rating?: number | null
           google_rating_count?: number | null
-          google_reviews?: Json
+          google_reviews?: NonNullable<Json>
           headline: string
           id?: string
           last_opened_at?: string | null
@@ -392,7 +430,7 @@ export type Database = {
           expires_at?: string | null
           google_rating?: number | null
           google_rating_count?: number | null
-          google_reviews?: Json
+          google_reviews?: NonNullable<Json>
           headline?: string
           id?: string
           last_opened_at?: string | null
@@ -404,6 +442,22 @@ export type Database = {
           place_id?: string | null
           show_in_portfolio?: boolean
           slug?: string | null
+        }
+        Relationships: []
+      }
+      stripe_events_processed: {
+        Row: {
+          event_id: string
+          processed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          processed_at?: string
+        }
+        Update: {
+          event_id?: string
+          processed_at?: string
         }
         Relationships: []
       }
@@ -423,6 +477,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -455,17 +510,88 @@ export type Database = {
         }
         Relationships: []
       }
+      ticket_messages: {
+        Row: {
+          author: string
+          body: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          body: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          author?: string
+          body?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tickets: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          number: number
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          number?: never
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          number?: never
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       user_store: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           item_id: string
           kind: string
           position: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           item_id: string
           kind: string
           position?: number
@@ -473,7 +599,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           item_id?: string
           kind?: string
           position?: number
@@ -489,6 +615,7 @@ export type Database = {
           profile_id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -517,7 +644,7 @@ export type Database = {
     }
     Functions: {
       admin_accounts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           display_name: string
@@ -526,10 +653,10 @@ export type Database = {
           username: string
         }[]
       }
-      am_i_verified: { Args: never; Returns: boolean }
-      consume_search: { Args: never; Returns: number }
+      am_i_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
+      consume_search: { Args: Record<PropertyKey, never>; Returns: number }
       dm_threads: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           display_name: string
@@ -592,6 +719,7 @@ export type Database = {
           verified: boolean
         }[]
       }
+      get_public_achievements: { Args: { _user_id: string }; Returns: Json }
       get_public_profile: {
         Args: { uname: string }
         Returns: {
@@ -615,8 +743,12 @@ export type Database = {
         Args: { p_months?: number; p_profile: string }
         Returns: undefined
       }
+      grant_paid_months_once: {
+        Args: { p_event: string; p_months: number; p_profile: string }
+        Returns: undefined
+      }
       my_notifications: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           created_at: string
@@ -673,18 +805,21 @@ export type Database = {
           verified: boolean
         }[]
       }
-      searches_left_today: { Args: never; Returns: number }
-      sweep_verified_expiry: { Args: never; Returns: undefined }
+      searches_left_today: { Args: Record<PropertyKey, never>; Returns: number }
+      sweep_verified_expiry: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       trending_tags: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           tag: string
           uses: number
         }[]
       }
-      verified_status: { Args: never; Returns: Json }
+      verified_status: { Args: Record<PropertyKey, never>; Returns: Json }
       who_to_follow: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           bio: string
