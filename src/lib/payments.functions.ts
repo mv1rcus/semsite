@@ -27,6 +27,7 @@ async function resolveOrCreateCustomer(stripe: Stripe, options: { email?: string
 const isEnv = (e: unknown): e is StripeEnv => e === "sandbox" || e === "live";
 const ALLOWED_HTTPS_HOSTS = new Set([
   "semsite.lovable.app",
+  "preview--semsite.lovable.app",
   "id-preview--bfc75770-c051-4758-a3d7-9b6b3cdcc8cd.lovable.app",
 ]);
 const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
