@@ -32,3 +32,10 @@ dist-ssr
 *.sw?
 standalone/out
 standalone/html
+
+# Segredos locais — nunca commitar chaves. Os .env já versionados continuam
+# versionados; removê-los do histórico é outro passo, à parte.
+.env
+.env.development
+.env.production
+.env.local

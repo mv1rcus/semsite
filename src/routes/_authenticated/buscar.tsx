@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, MessageCircle, Phone, Search, Star, Check, Loader2, ExternalLink, PanelsTopLeft, AlertTriangle, RefreshCw, SearchX, Store, X, History, Radar, ScanSearch, RotateCw, SlidersHorizontal, HeartPulse, Utensils, Scissors, Car, House, PawPrint, Dumbbell, BriefcaseBusiness, ArrowUpRight, Mail, Instagram, Facebook, Flame, Copy, Sparkles, type LucideIcon } from "lucide-react";
 import { searchLeads, type Lead } from "@/lib/leads.functions";
+import { getGooglePlaceId } from "@/lib/google-maps-free.functions";
+import { GooglePlaceEmbed } from "@/components/GooglePlaceEmbed";
 import { clientSearchError } from "@/lib/search-errors";
 import { filterProspects, type ProspectFilter, type ProspectOrder } from "@/lib/prospect-filters";
 import { ProspectMessage } from "@/components/ProspectMessage";
@@ -58,6 +60,7 @@ function Buscar() {
   const followUp = useFollowUp();
   const navigate = useNavigate();
   const search = useServerFn(searchLeads);
+  const lookupPlaceId = useServerFn(getGooglePlaceId);
   const [category, setCategory] = useState("");
   // Overture only. City files are retrieved on the server, with no map API charge.
   const provider = "overture" as const;
@@ -349,6 +352,19 @@ function Buscar() {
                   <p className="min-w-0 flex-1 text-xs italic text-muted-foreground">{reason}</p>
                   <Button type="button" variant="ghost" size="icon" aria-label={`Copiar motivo de abordagem de ${l.name}`} title="Copiar motivo de abordagem" className="size-7 shrink-0 text-muted-foreground" onClick={() => { void navigator.clipboard?.writeText(reason).catch(() => {}); }}><Copy className="size-3.5" /></Button>
                 </div>
+                <GooglePlaceEmbed
+                  name={l.name}
+                  address={l.address}
+                  city={activeQuery?.city ?? city}
+                  getPlaceId={async (input) => {
+                    try {
+                      const r = await lookupPlaceId({ data: input });
+                      return r.placeId;
+                    } catch {
+                      return null;
+                    }
+                  }}
+                />
                 <div className="mt-4"><ClientStageSelect value={followUp.clients.find((client) => client.id === l.id)?.stage ?? "new"} onChange={(stage) => followUp.track(l, stage)} label={`Etapa de ${l.name}`} /></div>
                 <Button variant="ghost" size="sm" className="mt-2" onClick={() => { if (followUp.track(l)) navigate({ to: "/clientes" }); }}>Acompanhar e definir lembrete</Button>
                 <Button variant="outline" className="mt-4" onClick={() => demonstrate(l)}><PanelsTopLeft />Demonstração do site</Button>

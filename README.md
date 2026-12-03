@@ -10,7 +10,32 @@ Em vez de garimpar o Google Maps atrás de cliente, o SemSite encontra negócios
 2. **Mostre o site pronto** — com um clique, o SemSite monta um site de demonstração pronto pra aquele negócio, com link curto pra enviar.
 3. **Feche pelo WhatsApp** — cada negócio já vem com uma mensagem pronta oferecendo o site. Na aba "Meus links" você acompanha o funil de cada lead, quantas vezes o cliente abriu o demo e até quando o link fica no ar.
 4. **Cobre por Pix** — o botão "Cobrar" gera o QR Code e o copia e cola com a sua chave, direto na sua conta.
- 
+
+## Google Maps grátis (sem custo)
+
+A lista de leads continua vindo da Overture Maps. O Google entra só no card
+do lead, como mapa e ficha de conferência — no botão "Ver no Google Maps":
+
+- **Mapa embutido**: usa o Maps Embed API, que o Google oferece com uso
+  ilimitado e sem cobrança, ou o embed de compartilhamento quando não há
+  chave configurada. O iframe só carrega depois do clique, para a busca
+  continuar leve.
+- **Place ID (opcional)**: com `GOOGLE_MAPS_API_KEY` no servidor, o app
+  resolve o Place ID do lead com a Places API pedindo **só** `places.id`
+  (SKU "Text Search Essentials (IDs Only)", ilimitado e gratuito). Só o
+  place_id é guardado em cache — nunca nome, telefone ou endereço vindos do
+  Google.
+- **O que não é grátis**: telefone, site, avaliação e horário **pela API**
+  são campos Enterprise (pagos) e nunca são pedidos. Eles aparecem para o
+  vendedor na ficha do Google dentro do mapa, não como dados da API.
+
+Configuração (tudo opcional, ver `.env.example`):
+
+- `VITE_GOOGLE_MAPS_EMBED_API_KEY`: chave do mapa embutido. Restrinja no
+  Google Cloud a "Maps Embed API" e aos referenciadores do seu domínio.
+- `GOOGLE_MAPS_API_KEY`: chave do servidor, só para o Place ID. Sem ela o
+  mapa funciona do mesmo jeito, só sem o pin exato por Place ID.
+
 ## Planos
 
 - **Mensal**: R$ 8,99/mês — pagamento manual a cada mês, sem cobrança automática no cartão. Você renova só se quiser continuar.
@@ -24,4 +49,3 @@ Em vez de garimpar o Google Maps atrás de cliente, o SemSite encontra negócios
 ---
 
 Projeto construído com [Lovable](https://lovable.dev).
-
