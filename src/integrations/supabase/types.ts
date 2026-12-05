@@ -277,6 +277,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          is_public: boolean
           media_path: string | null
           media_type: string | null
           user_id: string
@@ -286,6 +287,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          is_public?: boolean
           media_path?: string | null
           media_type?: string | null
           user_id?: string
@@ -294,6 +296,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          is_public?: boolean
           media_path?: string | null
           media_type?: string | null
           user_id?: string

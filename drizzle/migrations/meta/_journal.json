@@ -176,6 +176,13 @@
       "when": 1796438411097,
       "tag": "0024_harden_verified_expiry_cache_and_achievements",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796438745355,
+      "tag": "0025_add_posts_visibility_and_restrict_posts_by_tag",
+      "breakpoints": true
     }
   ]
 }
