@@ -19,7 +19,7 @@ function requireAdmin(userId: unknown) {
   if (userId !== OWNER_ID) throw new Error("Não autorizado");
 }
 
-/** Cliente abre um ticket (sem login). Limites: 3 por e-mail/hora, 30 no site/hora, 60 no site/dia (o relay envia no máx. 80 e-mails/dia). */
+/** Cliente abre um ticket (sem login). Limites globais: 30 no site/hora, 60 no site/dia; e-mail de confirmação limitado a 2/hora por endereço para evitar spam sem bloquear atendimentos. */
 export const createTicket = createServerFn({ method: "POST" })
   .inputValidator((d: { name: string; email: string; subject: string; message: string; website?: string }) => d)
   .handler(async ({ data }): Promise<{ ok: true; number: number } | { ok: false; error: string }> => {
@@ -36,20 +36,22 @@ export const createTicket = createServerFn({ method: "POST" })
     try {
       const admin = await db();
       const since = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
-      const [byEmail, hour, day] = await Promise.all([
-        admin.from("tickets").select("id", { count: "exact", head: true }).eq("email", email).gte("created_at", since(1)),
+      const [hour, day, emailSent] = await Promise.all([
         admin.from("tickets").select("id", { count: "exact", head: true }).gte("created_at", since(1)),
         admin.from("tickets").select("id", { count: "exact", head: true }).gte("created_at", since(24)),
+        admin.from("email_log").select("dedupe_key", { count: "exact", head: true }).eq("to_email", email).eq("kind", "ticket_opened").gte("created_at", since(1)),
       ]);
-      if ((byEmail.count ?? 0) >= 3 || (hour.count ?? 0) >= 30 || (day.count ?? 0) >= 60) {
-        // Resposta uniforme para não revelar contagens internas de tickets nem atividade de outros e-mails.
+      if ((hour.count ?? 0) >= 30 || (day.count ?? 0) >= 60) {
+        // Resposta uniforme para não revelar contagens internas de tickets.
         return { ok: true, number: 0 };
       }
       const t = await admin.from("tickets").insert({ name, email, subject }).select("id, number").single();
       if (t.error || !t.data) throw new Error(t.error?.message ?? "sem retorno");
       const m = await admin.from("ticket_messages").insert({ ticket_id: t.data.id, author: "customer", body: message });
       if (m.error) throw new Error(m.error.message);
-      await sendOnce(`ticket-open-${t.data.number}`, "ticket_opened", ticketOpenedEmail(email, Number(t.data.number), subject));
+      if ((emailSent.count ?? 0) < 2) {
+        await sendOnce(`ticket-open-${t.data.number}`, "ticket_opened", ticketOpenedEmail(email, Number(t.data.number), subject));
+      }
       // O número do atendimento é enviado apenas para o e-mail informado, mantendo a resposta pública uniforme.
       return { ok: true, number: 0 };
     } catch (e) {

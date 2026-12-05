@@ -747,6 +747,7 @@ export type Database = {
         Args: { p_event: string; p_months: number; p_profile: string }
         Returns: undefined
       }
+      is_profile_verified: { Args: { p_profile: string }; Returns: boolean }
       my_notifications: {
         Args: Record<PropertyKey, never>
         Returns: {

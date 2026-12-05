@@ -169,6 +169,13 @@
       "when": 1796339743632,
       "tag": "0023_lock_closed_sales_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796438411097,
+      "tag": "0024_harden_verified_expiry_cache_and_achievements",
+      "breakpoints": true
     }
   ]
 }

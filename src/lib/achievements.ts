@@ -37,6 +37,34 @@ export function computeAchievements(input: { salesDates: string[]; demoDates: st
   });
 }
 
+export type PublicAchievementSummary = {
+  first_search_day: string | null;
+  first_demo_at: string | null;
+  first_contact_at: string | null;
+  first_lead_reply_at: string | null;
+  sales_count: number;
+  sales_milestones: Record<string, string | null>;
+  streak_count: number;
+  streak_start: string | null;
+};
+
+/** Monta as conquistas a partir do resumo agregado do banco (sem expor datas individuais). */
+export function computeAchievementsFromSummary(s: PublicAchievementSummary): AchievementProgress[] {
+  const steps = [s.first_search_day, s.first_demo_at, s.first_contact_at];
+  const stepsDone = steps.every(Boolean)
+    ? (steps as string[]).map((x) => new Date(x.length === 10 ? `${x}T12:00:00Z` : x).getTime()).reduce((a, b) => Math.max(a, b))
+    : null;
+  return ACHIEVEMENTS.map((d) => {
+    if (d.id === "ofensiva_7") return { ...d, name: s.streak_count >= 1 ? `Ofensiva de ${s.streak_count} ${s.streak_count === 1 ? "dia" : "dias"}` : d.name, earnedAt: s.streak_count >= 1 ? s.streak_start : null };
+    if (d.id === "resposta_lead") return { ...d, earnedAt: s.first_lead_reply_at };
+    if (d.id === "primeiros_passos") return { ...d, earnedAt: stepsDone === null ? null : new Date(stepsDone).toISOString(), progress: { current: steps.filter(Boolean).length, target: 3 } };
+    if (d.id === "primeira_busca") return { ...d, earnedAt: s.first_search_day };
+    if (d.id === "primeira_demo") return { ...d, earnedAt: s.first_demo_at };
+    const target = SALES_STEPS.find(([id]) => id === d.id)![1];
+    return { ...d, earnedAt: s.sales_milestones?.[String(target)] ?? null, progress: { current: Math.min(s.sales_count ?? 0, target), target } };
+  });
+}
+
 /** Dia local (Brasil, UTC-3) em YYYY-MM-DD. */
 export function localDay(iso: string): string {
   if (iso.length === 10) return iso;

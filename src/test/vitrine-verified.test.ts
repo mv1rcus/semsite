@@ -38,4 +38,11 @@ describe("o texto do prompt nao vai pro navegador", () => {
     expect(buildModelPrompt(m, {})).toMatch(/Crie um site/);
     expect(getPremium("chapa-quente")).toBeUndefined();
   });
+
+  it("vitrine.$id.tsx nao importa modelos pagos no bundle publico", () => {
+    const src = readFileSync("src/routes/vitrine.$id.tsx", "utf8");
+    expect(src).not.toContain("CacauFino");
+    expect(src).not.toContain("SolDeMinas");
+    expect(src).toContain("getModelCode");
+  });
 });

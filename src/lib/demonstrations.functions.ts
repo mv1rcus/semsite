@@ -21,8 +21,8 @@ export const verifyDemonstrationLink = createServerFn({ method: "POST" })
       // The published worker cannot fetch its own domain; confirm the record the share page reads instead.
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: row } = await supabaseAdmin.from("site_demonstrations").select("id").eq("id", data.id).maybeSingle();
-        if (row) status = "ok";
+        const { data: row } = await supabaseAdmin.from("site_demonstrations").select("id,expires_at").eq("id", data.id).maybeSingle();
+        if (row && !isExpired(row.expires_at ?? null)) status = "ok";
       } catch { /* Unreachable links are never marked as verified. */ }
     }
     return { status, checkedAt: new Date().toISOString() };
@@ -114,10 +114,9 @@ export const createDemonstration = createServerFn({ method: "POST" })
     const { data: verified } = await context.supabase.rpc("am_i_verified");
     if (!verified) throw new Error("Demonstrações são exclusivas para contas verificadas.");
     const { placeId, expiresInDays, ...fields } = data;
-    const google = placeId ? await fetchGoogleReviews(placeId) : null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const slug = await uniqueDemoSlug(supabaseAdmin, fields.name);
-    const base = { ...fields, place_id: placeId ?? null, google_rating: google?.rating ?? null, google_rating_count: google?.count ?? null, google_reviews: google?.reviews ?? [] };
+    const base = { ...fields, place_id: placeId ?? null, google_rating: null, google_rating_count: null, google_reviews: [] as Json };
     const expires_at = expiryDate(expiresInDays ?? DEFAULT_EXPIRY_DAYS);
     // Toda demo nova registra o dono (usuário logado): só ele ajusta validade e vê a atividade.
     const { row, error } = await insertDemonstration(supabaseAdmin, { ...base, slug, expires_at, owner_id: context.userId });
@@ -166,20 +165,3 @@ export const getDemonstrationActivity = createServerFn({ method: "POST" })
     }
     return filterOwnedDemonstrations(rows ?? [], context.userId).map((r) => ({ id: r.id, slug: r.slug, createdAt: r.created_at, lastOpenedAt: r.last_opened_at, lastOpenedDevice: r.last_opened_device, openCount: r.open_count ?? 0, expiresAt: r.expires_at ?? null, showInPortfolio: r.show_in_portfolio ?? false }));
   });
-
-// Real Google reviews (max 5, Google's choice) fetched once at creation; failures just leave the section hidden.
-async function fetchGoogleReviews(placeId: string) {
-  const ownKey = process.env["GOOGLE_PLACES_API_KEY"];
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const mapsKey = process.env["GOOGLE_MAPS_API_KEY"];
-  if (!ownKey && (!lovableKey || !mapsKey)) return null;
-  const base = ownKey ? "https://places.googleapis.com" : "https://connector-gateway.lovable.dev/google_maps/places";
-  const headers: Record<string, string> = ownKey ? { "X-Goog-Api-Key": ownKey } : { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": mapsKey! };
-  try {
-    const res = await fetch(`${base}/v1/places/${encodeURIComponent(placeId)}?languageCode=pt-BR`, { signal: AbortSignal.timeout(10000), headers: { ...headers, "X-Goog-FieldMask": "rating,userRatingCount,reviews" } });
-    if (!res.ok) { console.error(`Place reviews failed [${res.status}]: ${await res.text()}`); return null; }
-    const j = await res.json() as { rating?: number; userRatingCount?: number; reviews?: { rating?: number; text?: { text?: string }; originalText?: { text?: string }; authorAttribution?: { displayName?: string }; relativePublishTimeDescription?: string }[] };
-    const reviews = (j.reviews ?? []).map(r => ({ author: (r.authorAttribution?.displayName ?? "Cliente do Google").slice(0, 80), rating: Math.max(1, Math.min(5, Math.round(r.rating ?? 5))), text: (r.text?.text ?? r.originalText?.text ?? "").slice(0, 600), when: (r.relativePublishTimeDescription ?? "").slice(0, 60) })).filter(r => r.text.trim());
-    return { rating: j.rating ?? null, count: j.userRatingCount ?? null, reviews };
-  } catch (e) { console.error("Place reviews error", e); return null; }
-}
