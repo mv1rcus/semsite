@@ -6,14 +6,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { createDemonstration, getDemonstrationActivity, setDemonstrationExpiry, verifyDemonstrationLink } from "@/lib/demonstrations.functions";
 import { setPortfolioVisibility } from "@/lib/portfolio.functions";
 import { removeSavedDemos, savedDemoSchema, verificationState, demoAccessBadge, type DemoActivity, type SavedDemo } from "@/lib/demo-verification";
-import { demoSchema, draftForClient, demonstrationLink, demonstrationSlug, demonstrationCode, demoWhatsAppShare, type Demonstration } from "@/lib/demonstrations";
+import { demoSchema, draftForClient, demonstrationLink, demonstrationSlug, demonstrationCode, demoSector, demoWhatsAppShare, type Demonstration } from "@/lib/demonstrations";
 import { DEFAULT_EXPIRY_DAYS, EXPIRY_OPTIONS, expiryDate, expiryInfo, openCountLabel, urgencyMessage } from "@/lib/demo-expiry";
 import { FUNNEL_KEY, funnelEntrySchema, entryFor, funnelMetrics, parseFunnel, removeFromFunnel, setNotes as funnelSetNotes, setStage as funnelSetStage, type FunnelMap, type FunnelStage } from "@/lib/demo-funnel";
 import { cloudLoad, cloudSave, type CloudItem } from "@/lib/cloud-sync";
 import { PixChargeDialog } from "@/components/PixChargeDialog";
 import { DemoFunnelPanel } from "@/components/DemoFunnelPanel";
 import { DemoLeadFunnel } from "@/components/DemoLeadFunnel";
-import { SECTOR_HEADLINE } from "@/lib/demo-catalog";
+import { demoCatalog, SECTOR_HEADLINE } from "@/lib/demo-catalog";
+import { demonstrationPhoto } from "@/lib/demo-photos";
+import { buildAntesDepoisModel } from "@/lib/antes-depois";
+import { AntesDepoisCard } from "@/components/AntesDepoisCard";
 import { sitePrompt } from "@/lib/demo-prompt";
 import { DemoSite } from "@/components/DemoSite";
 import { LAYOUTS, LAYOUT_IDS, autoLayout, type LayoutId } from "@/lib/demo-layouts";
@@ -155,6 +158,18 @@ function Demonstracoes() {
     } catch (e) { setNotice(e instanceof Error ? e.message : "Não foi possível ajustar a validade agora."); }
   }
   const metrics = funnelMetrics(saved.map((s) => s.id), funnel, activity);
+  // Imagem de antes/depois: usa o demo em edição (nome, segmento e itens do
+  // catálogo ilustrativo) — nada de servidor, nada de serviço externo.
+  const antesDepoisCatalog = demoCatalog(demo.category, demoSector(demo.category));
+  const antesDepoisModel = buildAntesDepoisModel({
+    name: demo.name || "Nome do seu cliente",
+    category: demo.category,
+    catalogTitle: antesDepoisCatalog.title,
+    items: antesDepoisCatalog.items
+      .slice(0, 4)
+      .map((item) => ({ title: item.title, ...(item.price ? { price: item.price } : {}) })),
+    photoUrl: demonstrationPhoto(demo.category),
+  });
   const history = saved.filter(item => item.name.toLocaleLowerCase("pt-BR").includes(historyQuery.toLocaleLowerCase("pt-BR")) && (stageFilter === "all" || entryFor(funnel, item.id).stage === stageFilter));
   const selectedIds = selected.filter(key => saved.some(item => item.id === key));
   const deleting = saved.filter(item => pendingDelete.includes(item.id));
@@ -182,7 +197,7 @@ function Demonstracoes() {
         <Button type="submit" className="w-full" disabled={loading || !!id}>{loading ? <Loader2 className="animate-spin" /> : <PanelsTopLeft />}Criar link da demonstração</Button>
         {id && <div className="space-y-3 border-t pt-4"><Input aria-label="Link da demonstração" readOnly value={link} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={copy}><Copy />Copiar link</Button><Button type="button" variant="outline" onClick={copyPrompt}><ClipboardList />Copiar prompt</Button><Button asChild variant="outline"><Link to="/site/$slug/$code" params={{ slug: demonstrationSlug(demo.name), code: demonstrationCode(id) }}><ExternalLink />Abrir</Link></Button><Button asChild variant="whatsapp" title={demo.phone ? "Abre a conversa do WhatsApp do negócio com o link pronto" : "Escolha o contato no WhatsApp para enviar o link"}><a href={demoWhatsAppShare(demo.phone, demo.name, link, expiryDate(validity))} target="_blank" rel="noreferrer"><MessageCircle />Enviar no WhatsApp</a></Button></div></div>}
       </form><div className="min-w-0 border-t pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"><h2 className="text-xl font-semibold">Escolha o estilo do negócio</h2><div className="mt-5 grid grid-cols-2 gap-3">{[{ label: "Restaurante", sector: "food" }, { label: "Academia", sector: "gym" }, { label: "Advogado", sector: "law" }, { label: "Clínica", sector: "health" }, { label: "Salão de beleza", sector: "beauty" }, { label: "Pet shop", sector: "pet" }, { label: "Oficina", sector: "auto" }, { label: "Serviços locais", sector: "services" }].map(item => <Button key={item.label} type="button" variant={demo.category === item.label ? "secondary" : "outline"} className="h-auto min-h-12 whitespace-normal" disabled={loading} onClick={() => { setDemo(old => ({ ...old, category: item.label, headline: SECTOR_HEADLINE[item.sector as keyof typeof SECTOR_HEADLINE] })); setId(null); setNotice(""); }}>{item.label}</Button>)}</div><div className="mt-7"><h2 className="text-xl font-semibold">Modelo do site</h2><p className="mt-1 text-sm text-muted-foreground">Já escolhemos o ideal para o ramo. Troque se o cliente preferir outro.</p><div className="mt-4 grid gap-2">{LAYOUT_IDS.map(m => { const on = (model ?? autoLayout(demo.category)) === m; return <Button key={m} type="button" variant={on ? "secondary" : "outline"} className="h-auto min-h-12 justify-start whitespace-normal text-left" onClick={() => setModel(m === autoLayout(demo.category) ? null : m)}><span><span className="block font-bold">{LAYOUTS[m].label}{m === autoLayout(demo.category) ? " · ideal" : ""}</span><span className="block text-xs font-normal opacity-80">{LAYOUTS[m].hint}</span></span></Button>; })}</div></div><div className="mt-7 border-y py-5"><p className="break-words text-2xl font-bold">{demo.name || "Nome do seu cliente"}</p><p className="mt-2 text-sm text-muted-foreground">{demo.headline}</p></div><Button type="button" variant="outline" className="mt-6 w-full" onClick={() => setTab("preview")}><Eye />Ver site completo<ArrowRight /></Button></div></div>}
-      {tab === "preview" && <div className="mt-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Prévia do site</h2><Button variant="outline" onClick={() => setTab("edit")}>Voltar à edição</Button></div><div className="mb-4 flex flex-wrap gap-2">{LAYOUT_IDS.map(m => <Button key={m} size="sm" variant={(model ?? autoLayout(demo.category)) === m ? "default" : "outline"} onClick={() => setModel(m === autoLayout(demo.category) ? null : m)}>{LAYOUTS[m].label}</Button>)}</div><DemoSite key={demo.category + (model ?? "")} layout={model ?? undefined} demo={{ ...demo, name: demo.name || "Nome do seu cliente" }} /></div>}
+      {tab === "preview" && <div className="mt-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Prévia do site</h2><Button variant="outline" onClick={() => setTab("edit")}>Voltar à edição</Button></div><div className="mb-4 flex flex-wrap gap-2">{LAYOUT_IDS.map(m => <Button key={m} size="sm" variant={(model ?? autoLayout(demo.category)) === m ? "default" : "outline"} onClick={() => setModel(m === autoLayout(demo.category) ? null : m)}>{LAYOUTS[m].label}</Button>)}</div><DemoSite key={demo.category + (model ?? "")} layout={model ?? undefined} demo={{ ...demo, name: demo.name || "Nome do seu cliente" }} /><div className="mt-10 border-t pt-8"><h3 className="text-xl font-semibold">Imagem antes/depois para o WhatsApp</h3><p className="mt-1 text-sm text-muted-foreground">A imagem 1080x1080 com o antes e o depois deste negócio, pronta para mandar no WhatsApp junto com o link do demo. Tudo é feito no seu navegador, sem enviar nada para um servidor.</p><div className="mt-5"><AntesDepoisCard model={antesDepoisModel} photoUrl={antesDepoisModel.photoUrl} /></div></div></div>}
       {tab === "history" && <section className="mt-6"><h2 className="text-xl font-semibold">Funil de vendas</h2><p className="mt-1 text-sm text-muted-foreground">Acompanhe cada lead do link criado até o fechamento. Tudo fica salvo na sua conta e acompanha você em qualquer aparelho.</p>{saved.length > 0 && <DemoFunnelPanel metrics={metrics} filter={stageFilter} onFilter={setStageFilter} />}<div className="relative mt-4"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Buscar demonstração" placeholder="Buscar pelo nome do negócio" className="pl-10" value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} /></div>{history.length === 0 && <div className="py-12 text-center"><p className="text-muted-foreground">{saved.length ? "Nenhum link encontrado." : "Nenhuma demonstração criada ainda."}</p><Button variant="outline" className="mt-4" onClick={() => setTab("edit")}><Plus />Criar demonstração</Button></div>}<ul className="mt-4 divide-y">{history.map((item) => {
         const state = verificationState(item.verification, now);
         const Icon = state === "recent" ? CircleCheck : state === "failed" ? CircleAlert : Clock;
