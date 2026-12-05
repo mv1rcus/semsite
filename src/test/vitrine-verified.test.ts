@@ -43,6 +43,7 @@ describe("o texto do prompt nao vai pro navegador", () => {
     const src = readFileSync("src/routes/vitrine.$id.tsx", "utf8");
     expect(src).not.toContain("CacauFino");
     expect(src).not.toContain("SolDeMinas");
+    expect(src).not.toContain("PremiumSite");
     expect(src).toContain("getModelCode");
   });
 });

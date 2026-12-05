@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Check, Download, Loader2, Lock, Plus } from "lucide-react";
 import { useVerified } from "@/lib/use-verified";
 import { SiteModelView } from "@/components/SiteModelView";
-import { PremiumSite } from "@/components/PremiumSite";
 import { AlvaFold } from "@/components/models/AlvaFold";
 import { VelocityFold } from "@/components/models/VelocityFold";
 import { WineFold } from "@/components/models/WineFold";
@@ -98,10 +97,17 @@ function Viewer() {
         : premium?.id === "casa-vinha" ? <WineFold client={client} />
         : premium && !isOpen ? (
           paidHtml ? <iframe title={`Prévia ${premium.name}`} srcDoc={paidHtml} className="h-[calc(100vh-57px)] w-full border-0 bg-card" />
-          : paidError ? <PremiumSite model={premium} client={client} />
+          : paidError ? (
+            <main className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
+              <Lock className="size-8 text-muted-foreground" />
+              <h1 className="font-display text-3xl">Prévia indisponível</h1>
+              <p className="max-w-sm text-sm text-muted-foreground">Este modelo abre apenas para contas com o selo Verificado ativo.</p>
+              <Link to="/verificado" className="login-cta rounded-full px-5 py-2 text-sm font-bold">Obter o selo Verificado</Link>
+              <Link to="/vitrine" className="text-sm underline">Voltar para a vitrine</Link>
+            </main>
+          )
           : <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
         )
-        : premium ? <PremiumSite model={premium} client={client} />
         : model ? <SiteModelView model={model} client={client} />
         : null}
     </div>

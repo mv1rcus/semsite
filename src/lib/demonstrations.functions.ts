@@ -144,6 +144,8 @@ export const getDemonstrationActivity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ ids: z.array(z.string().uuid()).max(30) }).parse(input))
   .handler(async ({ data, context }) => {
+    const { data: verified } = await context.supabase.rpc("am_i_verified");
+    if (!verified) throw new Error("Demonstrações são exclusivas para contas verificadas.");
     if (data.ids.length === 0) return [];
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     type ActivityRow = { id: string; slug: string | null; created_at: string; last_opened_at: string | null; last_opened_device: string | null; open_count?: number | null; expires_at?: string | null; owner_id?: string | null; show_in_portfolio?: boolean | null };

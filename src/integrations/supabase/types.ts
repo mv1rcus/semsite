@@ -658,6 +658,7 @@ export type Database = {
       }
       am_i_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
       consume_search: { Args: Record<PropertyKey, never>; Returns: number }
+      consume_search_for_user: { Args: { p_user_id: string }; Returns: number }
       dm_threads: {
         Args: Record<PropertyKey, never>
         Returns: {

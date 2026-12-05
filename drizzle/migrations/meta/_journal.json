@@ -183,6 +183,13 @@
       "when": 1796438745355,
       "tag": "0025_add_posts_visibility_and_restrict_posts_by_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796440177844,
+      "tag": "0026_harden_posts_search_and_saved_demos",
+      "breakpoints": true
     }
   ]
 }

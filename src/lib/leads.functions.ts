@@ -17,7 +17,8 @@ export const searchLeads = createServerFn({ method: 'POST' })
     }
     let searchesLeft = -1;
     if (!data.pageToken) {
-      const { data: left, error } = await context.supabase.rpc('consume_search');
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const { data: left, error } = await supabaseAdmin.rpc('consume_search_for_user', { p_user_id: context.userId });
       if (error) throw new Error(error.message.includes('search_limit_reached') ? 'Você usou suas 5 buscas de hoje. Assine o Verificado para buscar sem limite.' : 'Não foi possível conferir seu limite de buscas.');
       searchesLeft = Number(left);
     }
