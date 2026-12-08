@@ -1,11 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ReceiptText, ScanSearch, ChartNoAxesCombined } from "lucide-react";
+import { TriangleAlert, ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ReceiptText, ScanSearch, ChartNoAxesCombined } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailAuthDialog } from "@/components/EmailAuthDialog";
 import { FREE_DAILY_SEARCHES, VERIFIED_PLANS } from "@/lib/verified-plans";
+
+// Login e cadastro pausados (backend fora do ar). Para voltar: false.
+const AUTH_PAUSED = true;
 
 export const Route = createFileRoute("/")({
   headers: () => ({ "cache-control": "public, max-age=300, stale-while-revalidate=600" }),
@@ -36,6 +39,15 @@ function Login() {
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);
+
+  const [notice, setNotice] = useState(false);
+  useEffect(() => {
+    try { if (sessionStorage.getItem("semsite_outage_notice") !== "1") setNotice(true); } catch { setNotice(true); }
+  }, []);
+  function closeNotice() {
+    try { sessionStorage.setItem("semsite_outage_notice", "1"); } catch { /* sem storage */ }
+    setNotice(false);
+  }
 
   const [askTerms, setAskTerms] = useState(false);
   const [emailAuth, setEmailAuth] = useState(false);
@@ -75,6 +87,17 @@ function Login() {
 
   return (
     <main className="login-page min-h-screen">
+      {notice && (
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="aviso-titulo">
+          <div className="login-card w-full max-w-md animate-pulse rounded-3xl border-2 border-primary/70 p-7 text-center motion-reduce:animate-none">
+            <TriangleAlert className="mx-auto size-12 animate-pulse text-primary motion-reduce:animate-none" aria-hidden="true" />
+            <p className="kicker-pill mx-auto mt-3 w-fit"><span className="pulse-dot" />/ AVISO</p>
+            <h2 id="aviso-titulo" className="mt-3 font-display text-4xl leading-none">Aviso</h2>
+            <p className="mt-4 text-sm text-muted-foreground">O SemSite está com instabilidade e o login e o cadastro estão temporariamente fora do ar. Estamos trabalhando pra normalizar o quanto antes. Quem já é assinante não perde nada: o seu tempo de assinatura será compensado. Obrigado pela paciência!</p>
+            <button type="button" onClick={closeNotice} className="login-cta mt-6 w-full rounded-2xl px-5 py-3 font-bold">Entendi</button>
+          </div>
+        </div>
+      )}
       <header className="site-header px-4 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 py-4">
           <a href="#inicio" aria-label="SemSite, início" className="font-display text-3xl tracking-wide">SEM<span className="text-primary">SITE</span></a>
@@ -82,7 +105,7 @@ function Login() {
             <a href="#catalogo" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Demonstrações</a>
             <a href="#como-funciona" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Como funciona</a>
             <a href="#planos" className="text-muted-foreground transition-colors hover:text-foreground">Planos</a>
-            <button type="button" disabled={loading} onClick={signIn} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Entrar</button>
+            {!AUTH_PAUSED && <button type="button" disabled={loading} onClick={signIn} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Entrar</button>}
           </nav>
         </div>
       </header>
@@ -94,8 +117,8 @@ function Login() {
             <p className="kicker-pill"><span className="pulse-dot" />/ DO PRIMEIRO CONTATO À DEMONSTRAÇÃO</p>
             <h1 className="mt-3 font-display text-6xl leading-[0.9] sm:text-7xl">Encontre quem<br /><span className="text-gradient-primary">precisa de site.</span></h1>
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">Ache o negócio, mostre o site pronto, feche pelo WhatsApp e cobre por Pix. Do primeiro contato ao dinheiro na conta.</p>
-            {googleButton("Começar com Google", "mt-8 w-full max-w-md")}
-            <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>
+            {!AUTH_PAUSED && googleButton("Começar com Google", "mt-8 w-full max-w-md")}
+            {!AUTH_PAUSED && <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>}
             {error && <p role="alert" className="mt-3 text-sm text-primary">{error}</p>}
             <p className="mt-6 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.2em] text-muted-foreground"><Lock className="size-3.5 text-primary" /> ACESSO SEGURO COM GOOGLE OU E-MAIL</p>
             <p className="mt-3 text-xs text-muted-foreground">Ao continuar, você concorda com os <Link to="/termos" className="underline hover:text-foreground">Termos de Uso</Link> e a <Link to="/privacidade" className="underline hover:text-foreground">Política de Privacidade</Link>.</p>
@@ -200,7 +223,7 @@ function Login() {
             <h3 className="font-bold">Gratuito</h3>
             <p className="mt-3 font-display text-5xl">R$ 0</p>
             <p className="mt-4 flex-1 text-sm text-muted-foreground">{FREE_DAILY_SEARCHES} buscas de clientes por dia. Não inclui sites de demonstração nem os recursos do Verificado.</p>
-            <button type="button" disabled={loading} onClick={signIn} className="mt-6 rounded-xl border border-border px-4 py-3 font-bold transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Começar com Google</button>
+            {!AUTH_PAUSED && <button type="button" disabled={loading} onClick={signIn} className="mt-6 rounded-xl border border-border px-4 py-3 font-bold transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Começar com Google</button>}
           </article>
           {VERIFIED_PLANS.map((plan, i) => (
             <article key={plan.id} className={`app-card relative flex flex-col p-6 ${i === VERIFIED_PLANS.length - 1 ? "border-primary/50" : ""}`}>
@@ -213,7 +236,7 @@ function Login() {
                 <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Sites de demonstração e mensagem personalizada</li>
                 <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Análise de negócios e selo no perfil</li>
               </ul>
-              <button type="button" disabled={loading} onClick={signIn} className="login-cta mt-6 rounded-xl px-4 py-3 font-bold disabled:opacity-60">Entrar para escolher</button>
+              {!AUTH_PAUSED && <button type="button" disabled={loading} onClick={signIn} className="login-cta mt-6 rounded-xl px-4 py-3 font-bold disabled:opacity-60">Entrar para escolher</button>}
             </article>
           ))}
         </div>
@@ -262,10 +285,12 @@ function Login() {
 
       <section className="login-wave reveal mx-auto mt-16 mb-8 max-w-6xl rounded-3xl border border-border p-8 text-center sm:px-6">
         <h2 className="font-display text-5xl leading-none">Seu próximo cliente <span className="text-gradient-primary">já está esperando.</span></h2>
-        <p className="mt-3 text-sm text-muted-foreground">Entre com o Google e comece a prospectar agora.</p>
+        {!AUTH_PAUSED && <p className="mt-3 text-sm text-muted-foreground">Entre com o Google e comece a prospectar agora.</p>}
+        {!AUTH_PAUSED && (
         <button type="button" disabled={loading} onClick={signIn} className="login-cta mx-auto mt-6 flex items-center gap-3 rounded-2xl px-6 py-3 font-bold disabled:opacity-60">
           {loading ? "Entrando…" : "Começar agora com Google"} <ArrowRight className="size-5" />
         </button>
+        )}
       </section>
 
       <footer className="mx-auto flex max-w-6xl flex-col justify-between gap-4 border-t border-border px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
