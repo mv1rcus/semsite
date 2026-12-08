@@ -108,7 +108,7 @@ function Login() {
             </div>
             <div className="devframe">
               <div className="devbar" aria-hidden="true"><i /><i /><i /><em>semsite.lovable.app</em></div>
-              <video src="/semsite-apresentacao-v2.mp4" poster={videoPoster} controls playsInline preload="metadata" aria-label="Vídeo de apresentação do SemSite" className="aspect-video w-full object-contain" />
+              <video src="/1-semsite-apresentacao-v3.mp4" poster={videoPoster} controls playsInline preload="metadata" aria-label="Vídeo de apresentação do SemSite" className="aspect-video w-full object-contain" />
             </div>
           </section>
         </div>
