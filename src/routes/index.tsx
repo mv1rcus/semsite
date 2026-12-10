@@ -94,6 +94,7 @@ function Login() {
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">Ache o negócio, mostre o site pronto e feche pelo WhatsApp. Do primeiro contato à demonstração pronta.</p>
             {googleButton("Começar com Google", "mt-8 w-full max-w-md")}
             <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>
+            <button type="button" onClick={() => navigate({ to: "/buscar" })} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary">Usar sem conta</button>
             {error && <p role="alert" className="mt-3 text-sm text-primary">{error}</p>}
             <p className="mt-6 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.2em] text-muted-foreground"><Lock className="size-3.5 text-primary" /> ACESSO SEGURO COM GOOGLE OU E-MAIL</p>
             <p className="mt-3 text-xs text-muted-foreground">Ao continuar, você concorda com os <Link to="/termos" className="underline hover:text-foreground">Termos de Uso</Link> e a <Link to="/privacidade" className="underline hover:text-foreground">Política de Privacidade</Link>.</p>
