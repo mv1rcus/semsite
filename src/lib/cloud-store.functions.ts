@@ -18,10 +18,6 @@ export const loadStore = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ kind: kindSchema }).parse(d))
   .handler(async ({ data, context }) => {
-    if (data.kind === "saved_demo") {
-      const { data: verified } = await context.supabase.rpc("am_i_verified");
-      if (!verified) throw new Error("Demonstrações salvas são exclusivas para contas verificadas.");
-    }
     const { data: rows, error } = await (context.supabase as any).from("user_store").select("item_id,data,position").eq("kind", data.kind).order("position", { ascending: true }).limit(2000);
     // Migração ainda não rodou: o app continua só com o navegador, como antes.
     if (error) { if (notReady(error.message)) return { ready: false as const, items: [] as { id: string; json: string }[] }; throw new Error("Não foi possível carregar seus dados."); }
@@ -32,10 +28,6 @@ export const saveStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ kind: kindSchema, items: z.array(itemSchema).max(2000), knownIds: z.array(z.string().max(300)).max(4000) }).parse(d))
   .handler(async ({ data, context }) => {
-    if (data.kind === "saved_demo") {
-      const { data: verified } = await context.supabase.rpc("am_i_verified");
-      if (!verified) throw new Error("Demonstrações salvas são exclusivas para contas verificadas.");
-    }
     const db = (context.supabase as any).from.bind(context.supabase);
     const now = new Date().toISOString();
     if (data.items.length) {

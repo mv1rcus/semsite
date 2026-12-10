@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { createStripeClient } from "@/lib/stripe.server";
 
 // Dono do site (mesma conta que vê "Contas do site"). Checado no servidor pelo id do usuário autenticado.
 const OWNER_ID = "60254e77-1a4c-4be8-8b77-3d29a537785f";
@@ -48,15 +47,6 @@ async function compute(): Promise<SystemInfo> {
   const relayOk = Boolean(process.env["MAIL_RELAY_URL"] && process.env["MAIL_RELAY_TOKEN"]);
   health.push({ name: "Envio de e-mail (relay)", ok: relayOk, detail: relayOk ? "configurado" : "sem URL/token: e-mails não saem" });
   health.push({ name: "Limite diário de e-mails", ok: todayRows.length < DAILY_LIMIT * 0.8, detail: `${todayRows.length} de ${DAILY_LIMIT} hoje` });
-
-  const t0 = Date.now();
-  try {
-    await createStripeClient("live").balance.retrieve();
-    health.push({ name: "Stripe", ok: true, detail: `respondendo (${Date.now() - t0} ms)` });
-  } catch (e) {
-    console.error("system: stripe:", e);
-    health.push({ name: "Stripe", ok: false, detail: "não respondeu" });
-  }
 
   return {
     generatedAt: new Date().toISOString(),

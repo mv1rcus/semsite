@@ -17,7 +17,7 @@ import { loadMessageSettings } from "@/lib/message";
 const initial: BusinessAnalysisInput = { name: "", segment: "", city: "", website: "unknown", services: "", social: "", notes: "", senderName: "" };
 
 // Análise 100% local: calcula oportunidades e mensagem apenas com os dados digitados,
-// sem chamar IA e sem consumir saldo. A versão com IA fica reservada para o plano Pro.
+// sem chamar IA e sem consumir saldo. A análise é gratuita para todas as contas.
 export function AnalysisStudio() {
   const [form, setForm] = useState(initial);
   const [error, setError] = useState("");

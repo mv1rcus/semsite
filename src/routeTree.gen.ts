@@ -27,8 +27,6 @@ import { Route as AuthenticatedMensagemRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedNotificacoesRouteImport } from './routes/_authenticated/notificacoes'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPessoasRouteImport } from './routes/_authenticated/pessoas'
-import { Route as AuthenticatedReciboRouteImport } from './routes/_authenticated/recibo'
-import { Route as AuthenticatedVerificadoRouteImport } from './routes/_authenticated/verificado'
 import { Route as AuthenticatedVitrineRouteImport } from './routes/_authenticated/vitrine'
 import { Route as DemoIdRouteImport } from './routes/demo.$id'
 import { Route as PortfolioUsernameRouteImport } from './routes/portfolio.$username'
@@ -39,9 +37,7 @@ import { Route as AuthenticatedPostPostIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTagTagRouteImport } from './routes/_authenticated/tag.$tag'
 import { Route as AuthenticatedUUsernameRouteImport } from './routes/_authenticated/u.$username'
 import { Route as SiteSlugCodeRouteImport } from './routes/site.$slug.$code'
-import { Route as ApiPublicJobsExpiryRemindersRouteImport } from './routes/api/public/jobs/expiry-reminders'
 import { Route as ApiPublicJobsSemsiteDailyPostRouteImport } from './routes/api/public/jobs/semsite-daily-post'
-import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -134,16 +130,6 @@ const AuthenticatedPessoasRoute = AuthenticatedPessoasRouteImport.update({
   path: '/pessoas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedReciboRoute = AuthenticatedReciboRouteImport.update({
-  id: '/recibo',
-  path: '/recibo',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedVerificadoRoute = AuthenticatedVerificadoRouteImport.update({
-  id: '/verificado',
-  path: '/verificado',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedVitrineRoute = AuthenticatedVitrineRouteImport.update({
   id: '/vitrine',
   path: '/vitrine',
@@ -196,22 +182,10 @@ const SiteSlugCodeRoute = SiteSlugCodeRouteImport.update({
   path: '/site/$slug/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicJobsExpiryRemindersRoute =
-  ApiPublicJobsExpiryRemindersRouteImport.update({
-    id: '/api/public/jobs/expiry-reminders',
-    path: '/api/public/jobs/expiry-reminders',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicJobsSemsiteDailyPostRoute =
   ApiPublicJobsSemsiteDailyPostRouteImport.update({
     id: '/api/public/jobs/semsite-daily-post',
     path: '/api/public/jobs/semsite-daily-post',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicPaymentsWebhookRoute =
-  ApiPublicPaymentsWebhookRouteImport.update({
-    id: '/api/public/payments/webhook',
-    path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -233,8 +207,6 @@ export interface FileRoutesByFullPath {
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/pessoas': typeof AuthenticatedPessoasRoute
-  '/recibo': typeof AuthenticatedReciboRoute
-  '/verificado': typeof AuthenticatedVerificadoRoute
   '/vitrine': typeof AuthenticatedVitrineRoute
   '/demo/$id': typeof DemoIdRoute
   '/portfolio/$username': typeof PortfolioUsernameRoute
@@ -245,9 +217,7 @@ export interface FileRoutesByFullPath {
   '/u/$username': typeof AuthenticatedUUsernameRoute
   '/site/$slug/$code': typeof SiteSlugCodeRoute
   '/mensagens/': typeof AuthenticatedMensagensIndexRoute
-  '/api/public/jobs/expiry-reminders': typeof ApiPublicJobsExpiryRemindersRoute
   '/api/public/jobs/semsite-daily-post': typeof ApiPublicJobsSemsiteDailyPostRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -267,8 +237,6 @@ export interface FileRoutesByTo {
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/pessoas': typeof AuthenticatedPessoasRoute
-  '/recibo': typeof AuthenticatedReciboRoute
-  '/verificado': typeof AuthenticatedVerificadoRoute
   '/vitrine': typeof AuthenticatedVitrineRoute
   '/demo/$id': typeof DemoIdRoute
   '/portfolio/$username': typeof PortfolioUsernameRoute
@@ -279,9 +247,7 @@ export interface FileRoutesByTo {
   '/u/$username': typeof AuthenticatedUUsernameRoute
   '/site/$slug/$code': typeof SiteSlugCodeRoute
   '/mensagens': typeof AuthenticatedMensagensIndexRoute
-  '/api/public/jobs/expiry-reminders': typeof ApiPublicJobsExpiryRemindersRoute
   '/api/public/jobs/semsite-daily-post': typeof ApiPublicJobsSemsiteDailyPostRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -303,8 +269,6 @@ export interface FileRoutesById {
   '/_authenticated/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/pessoas': typeof AuthenticatedPessoasRoute
-  '/_authenticated/recibo': typeof AuthenticatedReciboRoute
-  '/_authenticated/verificado': typeof AuthenticatedVerificadoRoute
   '/_authenticated/vitrine': typeof AuthenticatedVitrineRoute
   '/demo/$id': typeof DemoIdRoute
   '/portfolio/$username': typeof PortfolioUsernameRoute
@@ -315,9 +279,7 @@ export interface FileRoutesById {
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
   '/site/$slug/$code': typeof SiteSlugCodeRoute
   '/_authenticated/mensagens/': typeof AuthenticatedMensagensIndexRoute
-  '/api/public/jobs/expiry-reminders': typeof ApiPublicJobsExpiryRemindersRoute
   '/api/public/jobs/semsite-daily-post': typeof ApiPublicJobsSemsiteDailyPostRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -339,8 +301,6 @@ export interface FileRouteTypes {
     | '/notificacoes'
     | '/perfil'
     | '/pessoas'
-    | '/recibo'
-    | '/verificado'
     | '/vitrine'
     | '/demo/$id'
     | '/portfolio/$username'
@@ -351,9 +311,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/site/$slug/$code'
     | '/mensagens/'
-    | '/api/public/jobs/expiry-reminders'
     | '/api/public/jobs/semsite-daily-post'
-    | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -373,8 +331,6 @@ export interface FileRouteTypes {
     | '/notificacoes'
     | '/perfil'
     | '/pessoas'
-    | '/recibo'
-    | '/verificado'
     | '/vitrine'
     | '/demo/$id'
     | '/portfolio/$username'
@@ -385,9 +341,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/site/$slug/$code'
     | '/mensagens'
-    | '/api/public/jobs/expiry-reminders'
     | '/api/public/jobs/semsite-daily-post'
-    | '/api/public/payments/webhook'
   id:
     | '__root__'
     | '/'
@@ -408,8 +362,6 @@ export interface FileRouteTypes {
     | '/_authenticated/notificacoes'
     | '/_authenticated/perfil'
     | '/_authenticated/pessoas'
-    | '/_authenticated/recibo'
-    | '/_authenticated/verificado'
     | '/_authenticated/vitrine'
     | '/demo/$id'
     | '/portfolio/$username'
@@ -420,9 +372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/u/$username'
     | '/site/$slug/$code'
     | '/_authenticated/mensagens/'
-    | '/api/public/jobs/expiry-reminders'
     | '/api/public/jobs/semsite-daily-post'
-    | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -437,9 +387,7 @@ export interface RootRouteChildren {
   PortfolioUsernameRoute: typeof PortfolioUsernameRoute
   VitrineIdRoute: typeof VitrineIdRoute
   SiteSlugCodeRoute: typeof SiteSlugCodeRoute
-  ApiPublicJobsExpiryRemindersRoute: typeof ApiPublicJobsExpiryRemindersRoute
   ApiPublicJobsSemsiteDailyPostRoute: typeof ApiPublicJobsSemsiteDailyPostRoute
-  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -570,20 +518,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPessoasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/recibo': {
-      id: '/_authenticated/recibo'
-      path: '/recibo'
-      fullPath: '/recibo'
-      preLoaderRoute: typeof AuthenticatedReciboRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/verificado': {
-      id: '/_authenticated/verificado'
-      path: '/verificado'
-      fullPath: '/verificado'
-      preLoaderRoute: typeof AuthenticatedVerificadoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/vitrine': {
       id: '/_authenticated/vitrine'
       path: '/vitrine'
@@ -654,25 +588,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteSlugCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/jobs/expiry-reminders': {
-      id: '/api/public/jobs/expiry-reminders'
-      path: '/api/public/jobs/expiry-reminders'
-      fullPath: '/api/public/jobs/expiry-reminders'
-      preLoaderRoute: typeof ApiPublicJobsExpiryRemindersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/jobs/semsite-daily-post': {
       id: '/api/public/jobs/semsite-daily-post'
       path: '/api/public/jobs/semsite-daily-post'
       fullPath: '/api/public/jobs/semsite-daily-post'
       preLoaderRoute: typeof ApiPublicJobsSemsiteDailyPostRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/payments/webhook': {
-      id: '/api/public/payments/webhook'
-      path: '/api/public/payments/webhook'
-      fullPath: '/api/public/payments/webhook'
-      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -690,8 +610,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNotificacoesRoute: typeof AuthenticatedNotificacoesRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPessoasRoute: typeof AuthenticatedPessoasRoute
-  AuthenticatedReciboRoute: typeof AuthenticatedReciboRoute
-  AuthenticatedVerificadoRoute: typeof AuthenticatedVerificadoRoute
   AuthenticatedVitrineRoute: typeof AuthenticatedVitrineRoute
   AuthenticatedMensagensUsernameRoute: typeof AuthenticatedMensagensUsernameRoute
   AuthenticatedPostPostIdRoute: typeof AuthenticatedPostPostIdRoute
@@ -712,8 +630,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNotificacoesRoute: AuthenticatedNotificacoesRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPessoasRoute: AuthenticatedPessoasRoute,
-  AuthenticatedReciboRoute: AuthenticatedReciboRoute,
-  AuthenticatedVerificadoRoute: AuthenticatedVerificadoRoute,
   AuthenticatedVitrineRoute: AuthenticatedVitrineRoute,
   AuthenticatedMensagensUsernameRoute: AuthenticatedMensagensUsernameRoute,
   AuthenticatedPostPostIdRoute: AuthenticatedPostPostIdRoute,
@@ -737,9 +653,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortfolioUsernameRoute: PortfolioUsernameRoute,
   VitrineIdRoute: VitrineIdRoute,
   SiteSlugCodeRoute: SiteSlugCodeRoute,
-  ApiPublicJobsExpiryRemindersRoute: ApiPublicJobsExpiryRemindersRoute,
   ApiPublicJobsSemsiteDailyPostRoute: ApiPublicJobsSemsiteDailyPostRoute,
-  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

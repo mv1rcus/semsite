@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { createStripeClient, type StripeEnv } from "@/lib/stripe.server";
 
-const ACTIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
 const BUCKETS = ["avatars", "post-media"] as const;
 
 // Apaga os arquivos que o usuário enviou (pasta com o id dele em cada bucket).
@@ -50,26 +48,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       const { data: { user } } = await supabase.auth.getUser();
       const email = user?.email ?? "";
 
-      // 1) Cancela assinaturas ativas no Stripe antes de apagar qualquer dado.
-      const { data: subs } = await admin
-        .from("subscriptions")
-        .select("stripe_subscription_id, environment, status")
-        .eq("user_id", userId);
-      for (const s of (subs ?? []) as { stripe_subscription_id: string; environment: string; status: string }[]) {
-        if (!ACTIVE_STATUSES.includes(s.status)) continue;
-        if (s.environment !== "sandbox" && s.environment !== "live") continue;
-        try {
-          await createStripeClient(s.environment as StripeEnv).subscriptions.cancel(s.stripe_subscription_id);
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : "";
-          // Já cancelada no Stripe não impede a exclusão; qualquer outro erro sim.
-          if (!/No such subscription|already been canceled|resource_missing/i.test(msg)) {
-            return { ok: false, error: "Não foi possível cancelar sua assinatura agora. Nada foi excluído. Tente de novo ou escreva para semsiteapp@gmail.com." };
-          }
-        }
-      }
-
-      // 2) Dados do usuário. Tabelas sem chave estrangeira pra auth.users são apagadas na mão.
+      // 1) Dados do usuário. Tabelas sem chave estrangeira pra auth.users são apagadas na mão.
       const del = async (table: string, col: string) => {
         const { error } = await admin.from(table).delete().eq(col, userId);
         if (error) throw new Error(`${table}: ${error.message}`);
@@ -87,15 +66,14 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       await del("direct_messages", "recipient_id");
       await del("contacted_leads", "user_id");
       await del("search_usage", "user_id");
-      await del("subscriptions", "user_id");
       await del("verified_profiles", "profile_id");
       await del("profiles", "id");
 
-      // 3) Conta de login.
+      // 2) Conta de login.
       const { error: authErr } = await admin.auth.admin.deleteUser(userId);
       if (authErr) throw new Error(authErr.message);
 
-      // 4) Confirmação por e-mail (depois de tudo apagado).
+      // 3) Confirmação por e-mail (depois de tudo apagado).
       const emailSent = await sendDeletionEmail(email);
       return { ok: true, emailSent };
     } catch (e) {

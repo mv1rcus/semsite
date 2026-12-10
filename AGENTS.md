@@ -31,7 +31,7 @@
 - Demonstration image overrides live in a browser-safe category photo resolver, independent of catalog and draft rules, so more specific photos also apply to previously shared sites without changing stored records.
 - Client data lives only in this browser: the panel exports manual CSV/JSON downloads and restores backups by merge, keeping the newest stage date and never losing existing clients; exports are never auto-uploaded anywhere.
 - Each share-page view stamps the demonstration's last-opened time server-side; the browser list removes (but never deletes from the database) demos nobody opened in 24h, falling back to creation time, and tells the user which were removed.
-- Paid access = row in verified_profiles; source 'subscription' rows are synced only by the subscriptions trigger from the payments webhook, 'manual' rows are never touched. Why: one badge source for free and paid accounts.
-- Search limits and demo creation are enforced server-side (consume_search / am_i_verified); UI gates are UX only. Why: client checks can be bypassed.
+- SemSite é 100% gratuito: não há plano pago nem selo comprado; buscas, demonstrações, mensagem personalizada, análise e modelos da vitrine são liberados para todas as contas. O selo Verificado continua existindo só como selo manual (linhas 'manual' em verified_profiles).
+- Não há limite de buscas nem gate de plano: a função consume_search e as checagens am_i_verified foram removidas do servidor e da UI.
 - Private account search filters only the rows returned by admin_accounts in the browser; preserve the existing server authorization so search never expands access to account emails.
 - The login presentation embeds the CDN-hosted narrated video inline with native controls and metadata-only preload; this avoids a modal and limits initial downloads without runtime speech-generation costs.

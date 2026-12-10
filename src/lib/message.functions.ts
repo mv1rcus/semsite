@@ -17,8 +17,6 @@ const renderMessageSchema = z.object({
 export const getCustomMessageSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ settings: MessageSettings; suggestions: typeof MESSAGE_SUGGESTIONS }> => {
-    const { assertVerified } = await import("./verified-guard.server");
-    await assertVerified(context.supabase, "Mensagem personalizada");
     const { data } = await context.supabase
       .from("user_store")
       .select("data")
@@ -37,8 +35,6 @@ export const saveCustomMessageSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => messageSettingsSchema.parse(input))
   .handler(async ({ data, context }): Promise<MessageSettings> => {
-    const { assertVerified } = await import("./verified-guard.server");
-    await assertVerified(context.supabase, "Mensagem personalizada");
     const clean: MessageSettings = { senderName: data.senderName.trim(), template: data.template.trim() };
     const { error } = await context.supabase
       .from("user_store")
@@ -54,7 +50,5 @@ export const renderCustomMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => renderMessageSchema.parse(input))
   .handler(async ({ data, context }): Promise<{ text: string }> => {
-    const { assertVerified } = await import("./verified-guard.server");
-    await assertVerified(context.supabase, "Mensagem personalizada");
     return { text: fillTemplate(data.template, data.businessName.trim() || "Nome do negócio", data.senderName) };
   });

@@ -5,13 +5,6 @@ const SITE = "https://semsite.lovable.app";
 const CONTACT = "semsiteapp@gmail.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const fmtDate = (iso?: string | null) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" });
-};
-
 function layout(title: string, paragraphs: string[], cta?: { label: string; href: string }) {
   const body = paragraphs.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#e8e8ee">${esc(p)}</p>`).join("");
   const button = cta
@@ -31,54 +24,6 @@ function plain(title: string, paragraphs: string[], cta?: { label: string; href:
 
 function build(to: string, subject: string, title: string, paragraphs: string[], cta?: { label: string; href: string }): MailMessage {
   return { to, subject, html: layout(title, paragraphs, cta), text: plain(title, paragraphs, cta) };
-}
-
-export function paymentConfirmedEmail(to: string, months?: number | null, untilIso?: string | null): MailMessage {
-  const until = fmtDate(untilIso);
-  const periodo = months && months > 0 ? `${months} ${months === 1 ? "mês" : "meses"}` : null;
-  return build(
-    to,
-    "Pagamento confirmado: obrigado por assinar o SemSite",
-    "Obrigado pelo pagamento!",
-    [
-      "Recebemos seu pagamento e o selo Verificado já está ativo na sua conta.",
-      ...(periodo ? [`Período contratado: ${periodo}${until ? `, válido até ${until}` : ""}.`] : until ? [`Válido até ${until}.`] : []),
-      ...(periodo
-        ? ["Este pagamento é único por período e não renova sozinho: você só paga de novo se quiser mais um período."]
-        : ["Sua assinatura renova automaticamente a cada período. Você pode cancelar quando quiser em Verificado > Gerenciar ou cancelar assinatura: o cancelamento vale para as próximas cobranças e o período já pago continua valendo até o fim."]),
-    ],
-    { label: "Ver meu selo Verificado", href: `${SITE}/verificado` },
-  );
-}
-
-export function cancellationEmail(to: string, endsIso?: string | null, endedNow = false): MailMessage {
-  const ends = fmtDate(endsIso);
-  return build(
-    to,
-    "Cancelamento confirmado no SemSite",
-    "Cancelamento confirmado",
-    endedNow
-      ? ["Sua assinatura do SemSite foi encerrada e não haverá novas cobranças.", "Você pode voltar quando quiser."]
-      : [
-          "Recebemos seu cancelamento e não haverá novas cobranças.",
-          ends ? `Você continua com o selo Verificado até ${ends}, que é o fim do período já pago.` : "Você continua com o selo Verificado até o fim do período já pago.",
-          "O mês já pago não é estornado.",
-        ],
-    { label: "Voltar ao SemSite", href: SITE },
-  );
-}
-
-export function refundEmail(to: string): MailMessage {
-  return build(
-    to,
-    "Reembolso confirmado no SemSite",
-    "Reembolso confirmado",
-    [
-      "Seu reembolso foi processado e o selo Verificado dessa compra foi removido.",
-      "O valor volta para a forma de pagamento usada na compra. Dependendo do banco ou do cartão, pode levar alguns dias úteis para aparecer.",
-    ],
-    { label: "Voltar ao SemSite", href: SITE },
-  );
 }
 
 export function ticketOpenedEmail(to: string, number: number, subject: string): MailMessage {
@@ -110,23 +55,10 @@ export function welcomeEmail(to: string): MailMessage {
     "Sua conta foi criada",
     [
       "Sua conta no SemSite está pronta. Agora é só entrar, buscar negócios sem site e mostrar a eles uma demonstração pronta.",
-      "O selo Verificado é opcional. Os planos e as regras de cada um ficam na página Verificado, dentro do app.",
+      "Tudo é gratuito e liberado: buscas sem limite, demonstrações, mensagem personalizada e análise.",
       "Precisa de ajuda? Abra um ticket em " + SITE + "/suporte ou responda este e-mail.",
     ],
     { label: "Abrir o SemSite", href: SITE },
   );
 }
 
-export function expiringEmail(to: string, endsIso: string): MailMessage {
-  const ends = fmtDate(endsIso);
-  return build(
-    to,
-    "Seu selo Verificado vence em breve",
-    "Seu período está acabando",
-    [
-      `Seu selo Verificado vale até ${ends ?? "os próximos dias"}.`,
-      "Para continuar com o selo, é só renovar na página Verificado. O pagamento é único por período e não renova sozinho: se você não renovar, o selo sai sozinho e nada é cobrado.",
-    ],
-    { label: "Renovar meu selo", href: `${SITE}/verificado` },
-  );
-}

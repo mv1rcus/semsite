@@ -1,23 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { TriangleAlert, ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ReceiptText, ScanSearch, ChartNoAxesCombined } from "lucide-react";
+import { ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ScanSearch, ChartNoAxesCombined } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailAuthDialog } from "@/components/EmailAuthDialog";
-import { FREE_DAILY_SEARCHES, VERIFIED_PLANS } from "@/lib/verified-plans";
-
-// Login e cadastro pausados (backend fora do ar). Para voltar: false.
-const AUTH_PAUSED = true;
 
 export const Route = createFileRoute("/")({
   headers: () => ({ "cache-control": "public, max-age=300, stale-while-revalidate=600" }),
   head: () => ({
     meta: [
       { title: "SemSite | Encontre seus próximos clientes" },
-      { name: "description", content: "Ache negócios sem site, mostre o site pronto, feche a venda e cobre por Pix. Tudo num lugar só." },
-      { property: "og:title", content: "SemSite — Ache, mostre o site pronto, feche e cobre" },
-      { property: "og:description", content: "Ache negócios sem site, mostre o site pronto, feche a venda pelo WhatsApp e cobre por Pix." },
+      { name: "description", content: "Ache negócios sem site, mostre o site pronto e feche a venda pelo WhatsApp. Tudo num lugar só." },
+      { property: "og:title", content: "SemSite — Ache, mostre o site pronto e feche" },
+      { property: "og:description", content: "Ache negócios sem site, mostre o site pronto e feche a venda pelo WhatsApp." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -39,15 +35,6 @@ function Login() {
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);
-
-  const [notice, setNotice] = useState(false);
-  useEffect(() => {
-    try { if (sessionStorage.getItem("semsite_outage_notice") !== "1") setNotice(true); } catch { setNotice(true); }
-  }, []);
-  function closeNotice() {
-    try { sessionStorage.setItem("semsite_outage_notice", "1"); } catch { /* sem storage */ }
-    setNotice(false);
-  }
 
   const [askTerms, setAskTerms] = useState(false);
   const [emailAuth, setEmailAuth] = useState(false);
@@ -87,25 +74,13 @@ function Login() {
 
   return (
     <main className="login-page min-h-screen">
-      {notice && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="aviso-titulo">
-          <div className="login-card w-full max-w-md animate-pulse rounded-3xl border-2 border-primary/70 p-7 text-center motion-reduce:animate-none">
-            <TriangleAlert className="mx-auto size-12 animate-pulse text-primary motion-reduce:animate-none" aria-hidden="true" />
-            <p className="kicker-pill mx-auto mt-3 w-fit"><span className="pulse-dot" />/ AVISO</p>
-            <h2 id="aviso-titulo" className="mt-3 font-display text-4xl leading-none">Aviso</h2>
-            <p className="mt-4 text-sm text-muted-foreground">O SemSite está com instabilidade e o login e o cadastro estão temporariamente fora do ar. Estamos trabalhando pra normalizar o quanto antes. Quem já é assinante não perde nada: o seu tempo de assinatura será compensado. Obrigado pela paciência!</p>
-            <button type="button" onClick={closeNotice} className="login-cta mt-6 w-full rounded-2xl px-5 py-3 font-bold">Entendi</button>
-          </div>
-        </div>
-      )}
       <header className="site-header px-4 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 py-4">
           <a href="#inicio" aria-label="SemSite, início" className="font-display text-3xl tracking-wide">SEM<span className="text-primary">SITE</span></a>
           <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-4 text-sm font-semibold">
             <a href="#catalogo" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Demonstrações</a>
             <a href="#como-funciona" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Como funciona</a>
-            <a href="#planos" className="text-muted-foreground transition-colors hover:text-foreground">Planos</a>
-            {!AUTH_PAUSED && <button type="button" disabled={loading} onClick={signIn} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Entrar</button>}
+            <button type="button" disabled={loading} onClick={signIn} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Entrar</button>
           </nav>
         </div>
       </header>
@@ -116,9 +91,9 @@ function Login() {
           <section className="login-card flex flex-col justify-center rounded-3xl p-7 sm:p-10">
             <p className="kicker-pill"><span className="pulse-dot" />/ DO PRIMEIRO CONTATO À DEMONSTRAÇÃO</p>
             <h1 className="mt-3 font-display text-6xl leading-[0.9] sm:text-7xl">Encontre quem<br /><span className="text-gradient-primary">precisa de site.</span></h1>
-            <p className="mt-4 max-w-sm text-sm text-muted-foreground">Ache o negócio, mostre o site pronto, feche pelo WhatsApp e cobre por Pix. Do primeiro contato ao dinheiro na conta.</p>
-            {!AUTH_PAUSED && googleButton("Começar com Google", "mt-8 w-full max-w-md")}
-            {!AUTH_PAUSED && <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>}
+            <p className="mt-4 max-w-sm text-sm text-muted-foreground">Ache o negócio, mostre o site pronto e feche pelo WhatsApp. Do primeiro contato à demonstração pronta.</p>
+            {googleButton("Começar com Google", "mt-8 w-full max-w-md")}
+            <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>
             {error && <p role="alert" className="mt-3 text-sm text-primary">{error}</p>}
             <p className="mt-6 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.2em] text-muted-foreground"><Lock className="size-3.5 text-primary" /> ACESSO SEGURO COM GOOGLE OU E-MAIL</p>
             <p className="mt-3 text-xs text-muted-foreground">Ao continuar, você concorda com os <Link to="/termos" className="underline hover:text-foreground">Termos de Uso</Link> e a <Link to="/privacidade" className="underline hover:text-foreground">Política de Privacidade</Link>.</p>
@@ -131,7 +106,7 @@ function Login() {
             </div>
             <div className="devframe">
               <div className="devbar" aria-hidden="true"><i /><i /><i /><em>semsite.lovable.app</em></div>
-              <video src="/1-semsite-apresentacao-v3.mp4" poster={videoPoster} controls playsInline preload="metadata" aria-label="Vídeo de apresentação do SemSite" className="aspect-video w-full object-contain" />
+              <video src="/semsite-apresentacao-v2.mp4" poster={videoPoster} controls playsInline preload="metadata" aria-label="Vídeo de apresentação do SemSite" className="aspect-video w-full object-contain" />
             </div>
           </section>
         </div>
@@ -156,7 +131,7 @@ function Login() {
             [Search, "1. Ache", "Escolha a cidade e o ramo. O SemSite mostra só quem ainda não tem site."],
             [MonitorSmartphone, "2. Mostre", "Gere o site pronto com a cara do cliente e envie o link com prazo de validade. Você vê quantas vezes ele abriu."],
             [MessageCircle, "3. Feche", "Mensagem pronta, roteiro de vendas e funil pra acompanhar cada lead até o sim."],
-            [ReceiptText, "4. Cobre", "Gere o Pix com a sua chave, direto na sua conta, e formalize com recibo e contrato."],
+            [ChartNoAxesCombined, "4. Acompanhe", "Veja quantas vezes o cliente abriu a demonstração e acompanhe o funil até o sim."],
           ].map(([Icon, t, d]) => {
             const I = Icon as typeof Search;
             return (
@@ -201,7 +176,7 @@ function Login() {
             [FileText, "Roteiro de vendas", "Dor do cliente, respostas pras objeções e mensagem pronta."],
             [MessageCircle, "Funil de vendas", "Etapas, notas, lembretes de retorno e gráficos dos seus resultados."],
             [ScanSearch, "Raio-x do negócio", "Análise do comércio antes da abordagem pra você chegar sabendo mais que o dono."],
-            [ReceiptText, "Cobrança por Pix", "QR Code e copia e cola com a sua chave, sem intermediário. Mais recibo e contrato prontos."],
+            [Check, "Tudo liberado, grátis", "Buscas sem limite, demonstrações, mensagem personalizada e análise. Sem plano pago, sem cobrança."],
           ].map(([Icon, t, d]) => {
             const I = Icon as typeof Search;
             return (
@@ -214,52 +189,23 @@ function Login() {
         </div>
       </section>
 
-      <section id="planos" className="reveal mx-auto mt-16 max-w-6xl scroll-mt-20 px-4 sm:px-6">
-        <p className="kicker-pill">/ PLANOS</p>
-        <h2 className="mt-3 font-display text-5xl leading-none">Comece a buscar. <span className="text-gradient-primary">Cresça no seu ritmo.</span></h2>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">Teste a busca gratuita. Para criar demonstrações e liberar os recursos do Verificado, escolha um período depois de entrar.</p>
+      <section id="gratuito" className="reveal mx-auto mt-16 max-w-6xl scroll-mt-20 px-4 sm:px-6">
+        <p className="kicker-pill">/ 100% GRÁTIS</p>
+        <h2 className="mt-3 font-display text-5xl leading-none">Tudo liberado. <span className="text-gradient-primary">Sem pagar nada.</span></h2>
+        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">Sem plano pago, sem limite de buscas e sem cobrança. Tudo que o SemSite oferece está liberado para todas as contas.</p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           <article className="app-card flex flex-col p-6">
-            <h3 className="font-bold">Gratuito</h3>
+            <h3 className="font-bold">Grátis</h3>
             <p className="mt-3 font-display text-5xl">R$ 0</p>
-            <p className="mt-4 flex-1 text-sm text-muted-foreground">{FREE_DAILY_SEARCHES} buscas de clientes por dia. Não inclui sites de demonstração nem os recursos do Verificado.</p>
-            {!AUTH_PAUSED && <button type="button" disabled={loading} onClick={signIn} className="mt-6 rounded-xl border border-border px-4 py-3 font-bold transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Começar com Google</button>}
+            <p className="mt-1 text-xs text-muted-foreground">Para sempre, sem cartão e sem cobrança.</p>
+            <ul className="mt-4 flex-1 space-y-2 text-sm text-muted-foreground">
+              <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Buscas sem o limite diário</li>
+              <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Sites de demonstração e mensagem personalizada</li>
+              <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Análise de negócios e selo no perfil</li>
+            </ul>
+            <button type="button" disabled={loading} onClick={signIn} className="mt-6 rounded-xl border border-border px-4 py-3 font-bold transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Começar com Google</button>
           </article>
-          {VERIFIED_PLANS.map((plan, i) => (
-            <article key={plan.id} className={`app-card relative flex flex-col p-6 ${i === VERIFIED_PLANS.length - 1 ? "border-primary/50" : ""}`}>
-              {i === VERIFIED_PLANS.length - 1 && <span className="plan-flag">Melhor valor</span>}
-              <h3 className="font-bold">Verificado · {plan.label}</h3>
-              <p className="mt-3 font-display text-5xl text-primary">{plan.price}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{plan.period} · {plan.detail}</p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-muted-foreground">
-                <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Buscas sem o limite diário do plano gratuito</li>
-                <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Sites de demonstração e mensagem personalizada</li>
-                <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Análise de negócios e selo no perfil</li>
-              </ul>
-              {!AUTH_PAUSED && <button type="button" disabled={loading} onClick={signIn} className="login-cta mt-6 rounded-xl px-4 py-3 font-bold disabled:opacity-60">Entrar para escolher</button>}
-            </article>
-          ))}
         </div>
-        <div className="app-card mt-6 overflow-x-auto p-2 sm:p-4">
-          <table className="compare-table min-w-[34rem]">
-            <thead>
-              <tr><th scope="col">O que cada plano tem</th><th scope="col">Gratuito</th><th scope="col" className="text-primary">Verificado</th></tr>
-            </thead>
-            <tbody>
-              {[
-                ["Buscas de clientes por dia", `${FREE_DAILY_SEARCHES}`, "Sem limite diário"],
-                ["Sites de demonstração", "—", "Incluído"],
-                ["Mensagem de abordagem personalizada", "—", "Incluída"],
-                ["Análise de negócio (raio-x)", "—", "Incluída"],
-                ["Selo de Verificado no perfil", "—", "Incluído"],
-                ["Cobrança automática", "Não", "Não, você paga quando quiser"],
-              ].map(([feature, free, paid]) => (
-                <tr key={feature}><th scope="row">{feature}</th><td>{free}</td><td className="font-semibold text-foreground">{paid}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">Pagamento único por período, sem renovação automática. Liberação na hora após o pagamento. Pix, débito, crédito, Apple Pay ou Google Pay. Consulte os valores no checkout antes de pagar.</p>
       </section>
 
       <section id="duvidas" className="reveal mx-auto mt-16 max-w-6xl scroll-mt-20 px-4 sm:px-6">
@@ -267,11 +213,10 @@ function Login() {
         <h2 className="mt-3 font-display text-5xl leading-none">Antes de <span className="text-gradient-primary">começar.</span></h2>
         <div className="mt-6 space-y-3">
           {[
-            ["Posso testar sem pagar?", `Sim. A conta gratuita permite ${FREE_DAILY_SEARCHES} buscas de clientes por dia. Sites de demonstração e os demais recursos do Verificado exigem um plano pago.`],
+            ["O SemSite é pago?", "Não. O SemSite é 100% grátis: buscas sem limite, demonstrações, mensagem personalizada e análise, tudo liberado para todas as contas."],
             ["Preciso ter conta Google?", "Não. Você pode entrar com o Google ou criar a conta com e-mail e senha. Se esquecer a senha, é só pedir o link de nova senha no seu e-mail. A conta permite guardar seus clientes e acessar a plataforma."],
             ["De onde vêm os negócios listados?", "Dos dados abertos da Overture Maps. Mostramos registros com telefone e sem site próprio cadastrado na base. A cobertura e a atualização variam por município; confirme as informações antes de abordar."],
             ["Preciso instalar alguma coisa?", "Não. O SemSite funciona no navegador, no celular e no computador. É só entrar com o Google ou com e-mail e senha."],
-            ["O plano renova automaticamente?", "Não. O Verificado custa R$ 8,99 por mês, em pagamento único: quando o período acaba, nada é cobrado e o selo sai sozinho. Para continuar, você paga de novo quando quiser. O plano anual segue a mesma regra, sem débito automático."],
             ["O SemSite envia mensagens sozinho?", "Você inicia a conversa com o cliente pelo WhatsApp. A plataforma ajuda com a demonstração e a mensagem de abordagem."],
             ["O SemSite garante que vou fechar clientes?", "Não. A plataforma ajuda na prospecção e na apresentação do seu trabalho. A negociação e os resultados dependem de cada caso."],
           ].map(([question, answer]) => (
@@ -285,19 +230,16 @@ function Login() {
 
       <section className="login-wave reveal mx-auto mt-16 mb-8 max-w-6xl rounded-3xl border border-border p-8 text-center sm:px-6">
         <h2 className="font-display text-5xl leading-none">Seu próximo cliente <span className="text-gradient-primary">já está esperando.</span></h2>
-        {!AUTH_PAUSED && <p className="mt-3 text-sm text-muted-foreground">Entre com o Google e comece a prospectar agora.</p>}
-        {!AUTH_PAUSED && (
+        <p className="mt-3 text-sm text-muted-foreground">Entre com o Google e comece a prospectar agora.</p>
         <button type="button" disabled={loading} onClick={signIn} className="login-cta mx-auto mt-6 flex items-center gap-3 rounded-2xl px-6 py-3 font-bold disabled:opacity-60">
           {loading ? "Entrando…" : "Começar agora com Google"} <ArrowRight className="size-5" />
         </button>
-        )}
       </section>
 
       <footer className="mx-auto flex max-w-6xl flex-col justify-between gap-4 border-t border-border px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
         <p><span className="font-display text-xl text-foreground">SEMSITE</span><br />Ferramentas para apresentar seu trabalho e encontrar clientes.</p>
         <nav aria-label="Navegação do rodapé" className="flex flex-wrap gap-4">
           <a href="#como-funciona" className="hover:text-foreground">Como funciona</a>
-          <a href="#planos" className="hover:text-foreground">Planos</a>
           <a href="#duvidas" className="hover:text-foreground">Dúvidas</a>
           <Link to="/termos" className="hover:text-foreground">Termos de Uso</Link>
           <Link to="/privacidade" className="hover:text-foreground">Política de Privacidade</Link>

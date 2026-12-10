@@ -1,6 +1,6 @@
 // Envio de e-mail transacional pelo relay no Google Apps Script da conta semsiteapp@gmail.com.
 // Segredos (backend): MAIL_RELAY_URL e MAIL_RELAY_TOKEN. Sem eles, nada é enviado (e nada quebra).
-// Regra: falha de e-mail NUNCA pode derrubar o webhook de pagamento nem a concessão do selo.
+// Regra: falha de e-mail NUNCA pode derrubar o fluxo que chamou o envio.
 
 export type MailMessage = { to: string; subject: string; html: string; text: string };
 
@@ -31,7 +31,7 @@ async function postRelay(msg: MailMessage): Promise<boolean> {
 
 /**
  * Envia no máximo uma vez por `dedupeKey`. Nunca lança erro.
- * Reserva a chave antes de enviar; se o envio falhar, libera a chave para um reenvio da Stripe tentar de novo.
+ * Reserva a chave antes de enviar; se o envio falhar, libera a chave para uma nova tentativa.
  */
 export async function sendOnce(dedupeKey: string, kind: string, msg: MailMessage): Promise<void> {
   try {

@@ -4,9 +4,8 @@ import { sendWelcomeEmail } from "@/lib/welcome.functions";
 import { useEffect, useRef, useState } from "react";
 import { notificationsSeenAt } from "@/lib/social-unread";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, PanelsTopLeft, LayoutGrid, Users, ChartNoAxesCombined, MessageSquareText, Sparkles, LogOut, UserRound, Newspaper, Bell, Send, UserSearch, FileText, Zap } from "lucide-react";
+import { Search, PanelsTopLeft, LayoutGrid, Users, ChartNoAxesCombined, MessageSquareText, Sparkles, LogOut, UserRound, Newspaper, Bell, Send, UserSearch, Zap } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 const TABS = [
   { key: "search", to: "/buscar", label: "Buscar clientes", icon: Search },
@@ -16,7 +15,6 @@ const TABS = [
   { key: "charts", to: "/graficos", label: "Gráficos", icon: ChartNoAxesCombined },
   { key: "message", to: "/mensagem", label: "Mensagem", icon: MessageSquareText },
   { key: "analysis", to: "/analise", label: "Análise", icon: Sparkles },
-  { key: "receipt", to: "/recibo", label: "Recibo e Contrato", icon: FileText },
 ] as const;
 
 export type ProspectTabKey = (typeof TABS)[number]["key"] | "people" | "profile" | "feed" | "notifications" | "dm";
@@ -110,7 +108,6 @@ export function ProspectTabs({ active }: { active: ProspectTabKey }) {
                 <Link to="/perfil" onClick={close} className={item(active === "profile")}><UserRound className="size-5" />Meu perfil</Link>
                 <Link to="/feed" onClick={close} className={item(active === "feed")}><Newspaper className="size-5" />Feed</Link>
                 <Link to="/pessoas" onClick={close} className={item(active === "people")}><UserSearch className="size-5" />Pesquisar pessoas</Link>
-                <Link to="/verificado" onClick={close} className={item(false)}><VerifiedBadge size={20} />Obter verificado</Link>
                 {isOwner && <Link to="/contas" onClick={close} className={item(false)}><Users className="size-5" />Painel do SemSite</Link>}
                 <button type="button" onClick={signOut} className={item(false)}><LogOut className="size-5" />Sair</button>
               </div>

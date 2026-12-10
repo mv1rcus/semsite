@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/vitrine")({
   component: Vitrine,
 });
 
-type VitrineData = { verified: boolean; models: PremiumModel[] };
+type VitrineData = { models: PremiumModel[] };
 
 // Cache da sessão: ao voltar de um modelo a vitrine não refaz a busca nem pisca vazia.
 // TTL curto para modelos novos publicados aparecerem em visitas seguintes.
@@ -53,7 +53,7 @@ function Vitrine() {
     let live = true;
     listVitrine()
       .then((r) => { if (!live) return; const d = r as VitrineData; cache = { at: Date.now(), data: d }; setData(d); })
-      .catch(() => { if (live) setData({ verified: false, models: [] }); });
+      .catch(() => { if (live) setData({ models: [] }); });
     return () => { live = false; };
   }, [data]);
 
@@ -66,7 +66,6 @@ function Vitrine() {
   }, [data, q]);
 
   const all = data?.models ?? [];
-  const verified = !!data?.verified;
   const shown = useMemo(() => searchPremium(q, all), [q, all]);
   return (
     <>
@@ -75,7 +74,7 @@ function Vitrine() {
         <label className="relative block"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar referência, estilo ou ramo (ex: hamburgueria, pet, barbearia)" aria-label="Pesquisar modelos" className="h-12 w-full rounded-2xl border border-border bg-card pl-11 pr-4 text-sm outline-none focus:border-primary" /></label>
         <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((m) => (
-            <li key={m.id} onClick={() => saveReturn(q)}><VitrineCard m={m} verified={verified} /></li>
+            <li key={m.id} onClick={() => saveReturn(q)}><VitrineCard m={m} /></li>
           ))}
         </ul>
         {data && shown.length === 0 && <p className="mt-10 text-center text-muted-foreground">{data && all.length === 0 ? "Novos modelos em breve. Estamos refazendo a Vitrine do zero." : "Nenhum modelo encontrado."}</p>}
