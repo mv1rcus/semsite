@@ -42,7 +42,7 @@ async function loadModelHtml(id: string): Promise<string> {
   // O repo é privado: com token vai pela API; sem token tenta o raw (repo público).
   const token = (process.env["MODEL_BLOB_GH_TOKEN"] ?? "").trim();
   const res = token
-    ? await fetch(`${BLOB_API}/${encodeURIComponent(id)}.bin?ref=assets`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw" } })
+    ? await fetch(`${BLOB_API}/${encodeURIComponent(id)}.bin?ref=assets`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json", "User-Agent": "semsite-worker" } })
     : await fetch(`${BLOB_RAW}/${encodeURIComponent(id)}.bin`);
   if (!res.ok) throw new Error("Modelo não encontrado.");
   const buf = new Uint8Array(await res.arrayBuffer());
@@ -51,6 +51,7 @@ async function loadModelHtml(id: string): Promise<string> {
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
   return await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
 }
+
 
 /** Codigo do modelo: um .html unico (JS, CSS e imagens dentro), montado no servidor e liberado para qualquer pessoa. */
 export const getModelCode = createServerFn({ method: "POST" })
