@@ -32,7 +32,6 @@ export function demonstrationId(code: string): string | null {
 export const DEMO_SLUG_RE = /^[a-z0-9]{1,40}demo\d*$/;
 export function demonstrationLink(id: string, origin: string, name?: string, slug?: string | null) {
   const url = new URL(origin);
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   const path = slug && DEMO_SLUG_RE.test(slug) ? `/${slug}` : name ? `/site/${demonstrationSlug(name)}/${demonstrationCode(id)}` : `/demo/${encodeURIComponent(id)}`;
   return `${url.origin}${path}`;
 }
