@@ -1,16 +1,36 @@
-// Envio de e-mail transacional pelo relay no Google Apps Script da conta semsiteapp@outlook.com.
-// Segredos (backend): MAIL_RELAY_URL e MAIL_RELAY_TOKEN. Sem eles, nada é enviado (e nada quebra).
+// Envio de e-mail transacional. Caminho principal: API transacional do Brevo
+// (segredo BREVO_API_KEY; remetente verificado semsiteapp@outlook.com).
+// Fallback legado: relay no Google Apps Script (MAIL_RELAY_URL + MAIL_RELAY_TOKEN).
+// Sem nenhum dos dois, nada é enviado (e nada quebra).
 // Regra: falha de e-mail NUNCA pode derrubar o fluxo que chamou o envio.
 
 export type MailMessage = { to: string; subject: string; html: string; text: string };
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const SENDER = { name: "SemSite", email: "semsiteapp@outlook.com" };
+
+async function postBrevo(msg: MailMessage): Promise<boolean> {
+  const key = process.env["BREVO_API_KEY"];
+  if (!key) return false;
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "Content-Type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sender: SENDER, to: [{ email: msg.to }], subject: msg.subject, htmlContent: msg.html, textContent: msg.text }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    console.error("email: Brevo recusou:", res.status, (await res.text().catch(() => "")).slice(0, 200));
+    return false;
+  }
+  return true;
+}
 
 async function postRelay(msg: MailMessage): Promise<boolean> {
+  if (process.env["BREVO_API_KEY"]) return postBrevo(msg);
   const url = process.env["MAIL_RELAY_URL"];
   const token = process.env["MAIL_RELAY_TOKEN"];
   if (!url || !token) {
-    console.error("email: MAIL_RELAY_URL/MAIL_RELAY_TOKEN não configurados, e-mail não enviado");
+    console.error("email: BREVO_API_KEY e MAIL_RELAY_URL/MAIL_RELAY_TOKEN não configurados, e-mail não enviado");
     return false;
   }
   const res = await fetch(url, {
