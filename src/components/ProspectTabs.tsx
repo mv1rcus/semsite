@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { sendWelcomeEmail } from "@/lib/welcome.functions";
 import { useEffect, useRef, useState } from "react";
 import { notificationsSeenAt } from "@/lib/social-unread";
+import { isAdminIdentity } from "@/lib/admin-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, PanelsTopLeft, LayoutGrid, Users, ChartNoAxesCombined, MessageSquareText, Sparkles, LogOut, UserRound, Newspaper, Bell, Send, UserSearch, Zap } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -46,7 +47,7 @@ export function ProspectTabs({ active }: { active: ProspectTabKey }) {
     const load = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      if (alive) setIsOwner(user.id === "60254e77-1a4c-4be8-8b77-3d29a537785f");
+      if (alive) setIsOwner(isAdminIdentity(user));
       try {
         if (!sessionStorage.getItem("semsite-welcome")) { sessionStorage.setItem("semsite-welcome", "1"); void sendWelcome(); }
       } catch { /* sessionStorage indisponível: ignora */ }

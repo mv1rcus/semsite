@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAdmin } from "@/lib/admin-auth";
 
-// Dono do site (mesma conta que vê "Contas do site"). Checado no servidor pelo id do usuário autenticado.
-const OWNER_ID = "60254e77-1a4c-4be8-8b77-3d29a537785f";
 const DAILY_LIMIT = 80; // teto de e-mails por dia do relay (Apps Script da semsiteapp)
 
 export type EmailRow = { key: string; kind: string; to: string | null; subject: string | null; at: string };
@@ -58,7 +57,7 @@ async function compute(): Promise<SystemInfo> {
 export const adminSystem = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<SystemInfo | { error: string }> => {
-    if (context.userId !== OWNER_ID) throw new Error("Não autorizado");
+    await requireAdmin(context.userId);
     try {
       return await compute();
     } catch (e) {

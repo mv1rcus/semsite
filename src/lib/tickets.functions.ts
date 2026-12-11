@@ -2,9 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendOnce } from "@/lib/email.server";
 import { ticketOpenedEmail, ticketReplyEmail } from "@/lib/email-templates";
+import { requireAdmin } from "@/lib/admin-auth";
 
-// Dono do site (mesma conta que vê "Contas do site"). Checado no servidor pelo id do usuário autenticado.
-const OWNER_ID = "60254e77-1a4c-4be8-8b77-3d29a537785f";
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export type TicketStatus = "open" | "answered" | "closed";
@@ -14,9 +13,6 @@ export type TicketMessage = { id: string; author: "customer" | "admin"; body: st
 async function db() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as any;
-}
-function requireAdmin(userId: unknown) {
-  if (userId !== OWNER_ID) throw new Error("Não autorizado");
 }
 
 /** Cliente abre um ticket (sem login). Limites globais: 30 no site/hora, 60 no site/dia; e-mail de confirmação limitado a 2/hora por endereço para evitar spam sem bloquear atendimentos. */
@@ -63,7 +59,7 @@ export const createTicket = createServerFn({ method: "POST" })
 export const adminListTickets = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ tickets: TicketRow[]; counts: { total: number; open: number; answered: number; closed: number } }> => {
-    requireAdmin(context.userId);
+    await requireAdmin(context.userId);
     const admin = await db();
     const { data, error } = await admin.from("tickets").select("id, number, name, email, subject, status, created_at, updated_at").order("number", { ascending: false }).limit(500);
     if (error) throw new Error("Erro ao carregar tickets");
@@ -79,7 +75,7 @@ export const adminGetTicket = createServerFn({ method: "GET" })
     return d;
   })
   .handler(async ({ context, data }): Promise<{ ticket: TicketRow; messages: TicketMessage[] }> => {
-    requireAdmin(context.userId);
+    await requireAdmin(context.userId);
     const admin = await db();
     const t = await admin.from("tickets").select("id, number, name, email, subject, status, created_at, updated_at").eq("id", data.id).single();
     if (t.error || !t.data) throw new Error("Ticket não encontrado");
@@ -96,7 +92,7 @@ export const adminReplyTicket = createServerFn({ method: "POST" })
     return { id: d.id, body };
   })
   .handler(async ({ context, data }): Promise<{ ok: true; emailed: boolean }> => {
-    requireAdmin(context.userId);
+    await requireAdmin(context.userId);
     const admin = await db();
     const t = await admin.from("tickets").select("id, number, email, subject").eq("id", data.id).single();
     if (t.error || !t.data) throw new Error("Ticket não encontrado");
@@ -116,7 +112,7 @@ export const adminSetTicketStatus = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ context, data }): Promise<{ ok: true }> => {
-    requireAdmin(context.userId);
+    await requireAdmin(context.userId);
     const admin = await db();
     const r = await admin.from("tickets").update({ status: data.status, updated_at: new Date().toISOString() }).eq("id", data.id);
     if (r.error) throw new Error("Não foi possível atualizar");

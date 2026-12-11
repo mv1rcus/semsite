@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAdmin } from "@/lib/admin-auth";
 
-// Dono do site (mesma conta que vê "Contas do site"). Checado no servidor pelo id do usuário autenticado.
-const OWNER_ID = "60254e77-1a4c-4be8-8b77-3d29a537785f";
 
 export type DayCount = { day: string; count: number };
 export type AdminMetrics = {
@@ -23,7 +22,7 @@ function lastDays(n: number): string[] {
 export const adminMetrics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminMetrics | { error: string }> => {
-    if (context.userId !== OWNER_ID) throw new Error("Não autorizado");
+    await requireAdmin(context.userId);
     try {
       return await compute();
     } catch (e) {
