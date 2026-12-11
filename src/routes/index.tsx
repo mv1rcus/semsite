@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ScanSearch, ChartNoAxesCombined } from "lucide-react";
+import { ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ScanSearch, ChartNoAxesCombined, Instagram } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailAuthDialog } from "@/components/EmailAuthDialog";
 
@@ -207,6 +207,17 @@ function Login() {
           <Link to="/privacidade" className="hover:text-foreground">Política de Privacidade</Link>
           <Link to="/suporte" className="hover:text-foreground">Suporte</Link>
         </nav>
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider">Siga o SemSite</span>
+          <div className="flex gap-4">
+            <a href="https://instagram.com/semsite.app" target="_blank" rel="noreferrer" aria-label="Instagram do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
+              <Instagram className="size-4" /> Instagram
+            </a>
+            <a href="https://www.tiktok.com/@semsiteapp" target="_blank" rel="noreferrer" aria-label="TikTok do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-4" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.4" /></svg> TikTok
+            </a>
+          </div>
+        </div>
       </footer>
       {emailAuth && <EmailAuthDialog onClose={() => setEmailAuth(false)} onSignedIn={() => { setEmailAuth(false); navigate({ to: "/buscar" }); }} />}
 
