@@ -17,7 +17,6 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as SuporteRouteImport } from './routes/suporte'
 import { Route as TermosRouteImport } from './routes/termos'
-import { Route as VitrineRouteImport } from './routes/vitrine'
 import { Route as AuthenticatedAnaliseRouteImport } from './routes/_authenticated/analise'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated/contas'
@@ -30,6 +29,7 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPessoasRouteImport } from './routes/_authenticated/pessoas'
 import { Route as DemoIdRouteImport } from './routes/demo.$id'
 import { Route as PortfolioUsernameRouteImport } from './routes/portfolio.$username'
+import { Route as VitrineIndexRouteImport } from './routes/vitrine.index'
 import { Route as VitrineIdRouteImport } from './routes/vitrine.$id'
 import { Route as AuthenticatedMensagensIndexRouteImport } from './routes/_authenticated/mensagens.index'
 import { Route as AuthenticatedMensagensUsernameRouteImport } from './routes/_authenticated/mensagens.$username'
@@ -76,11 +76,6 @@ const SuporteRoute = SuporteRouteImport.update({
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VitrineRoute = VitrineRouteImport.update({
-  id: '/vitrine',
-  path: '/vitrine',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAnaliseRoute = AuthenticatedAnaliseRouteImport.update({
@@ -145,10 +140,15 @@ const PortfolioUsernameRoute = PortfolioUsernameRouteImport.update({
   path: '/portfolio/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VitrineIndexRoute = VitrineIndexRouteImport.update({
+  id: '/vitrine/',
+  path: '/vitrine/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VitrineIdRoute = VitrineIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => VitrineRoute,
+  id: '/vitrine/$id',
+  path: '/vitrine/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedMensagensIndexRoute =
   AuthenticatedMensagensIndexRouteImport.update({
@@ -197,7 +197,6 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/suporte': typeof SuporteRoute
   '/termos': typeof TermosRoute
-  '/vitrine': typeof VitrineRouteWithChildren
   '/analise': typeof AuthenticatedAnaliseRoute
   '/clientes': typeof AuthenticatedClientesRoute
   '/contas': typeof AuthenticatedContasRoute
@@ -211,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/demo/$id': typeof DemoIdRoute
   '/portfolio/$username': typeof PortfolioUsernameRoute
   '/vitrine/$id': typeof VitrineIdRoute
+  '/vitrine/': typeof VitrineIndexRoute
   '/mensagens/$username': typeof AuthenticatedMensagensUsernameRoute
   '/post/$postId': typeof AuthenticatedPostPostIdRoute
   '/tag/$tag': typeof AuthenticatedTagTagRoute
@@ -227,7 +227,6 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/suporte': typeof SuporteRoute
   '/termos': typeof TermosRoute
-  '/vitrine': typeof VitrineRouteWithChildren
   '/analise': typeof AuthenticatedAnaliseRoute
   '/clientes': typeof AuthenticatedClientesRoute
   '/contas': typeof AuthenticatedContasRoute
@@ -241,6 +240,7 @@ export interface FileRoutesByTo {
   '/demo/$id': typeof DemoIdRoute
   '/portfolio/$username': typeof PortfolioUsernameRoute
   '/vitrine/$id': typeof VitrineIdRoute
+  '/vitrine': typeof VitrineIndexRoute
   '/mensagens/$username': typeof AuthenticatedMensagensUsernameRoute
   '/post/$postId': typeof AuthenticatedPostPostIdRoute
   '/tag/$tag': typeof AuthenticatedTagTagRoute
@@ -259,7 +259,6 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/suporte': typeof SuporteRoute
   '/termos': typeof TermosRoute
-  '/vitrine': typeof VitrineRouteWithChildren
   '/_authenticated/analise': typeof AuthenticatedAnaliseRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
@@ -273,6 +272,7 @@ export interface FileRoutesById {
   '/demo/$id': typeof DemoIdRoute
   '/portfolio/$username': typeof PortfolioUsernameRoute
   '/vitrine/$id': typeof VitrineIdRoute
+  '/vitrine/': typeof VitrineIndexRoute
   '/_authenticated/mensagens/$username': typeof AuthenticatedMensagensUsernameRoute
   '/_authenticated/post/$postId': typeof AuthenticatedPostPostIdRoute
   '/_authenticated/tag/$tag': typeof AuthenticatedTagTagRoute
@@ -291,7 +291,6 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/suporte'
     | '/termos'
-    | '/vitrine'
     | '/analise'
     | '/clientes'
     | '/contas'
@@ -305,6 +304,7 @@ export interface FileRouteTypes {
     | '/demo/$id'
     | '/portfolio/$username'
     | '/vitrine/$id'
+    | '/vitrine/'
     | '/mensagens/$username'
     | '/post/$postId'
     | '/tag/$tag'
@@ -321,7 +321,6 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/suporte'
     | '/termos'
-    | '/vitrine'
     | '/analise'
     | '/clientes'
     | '/contas'
@@ -335,6 +334,7 @@ export interface FileRouteTypes {
     | '/demo/$id'
     | '/portfolio/$username'
     | '/vitrine/$id'
+    | '/vitrine'
     | '/mensagens/$username'
     | '/post/$postId'
     | '/tag/$tag'
@@ -352,7 +352,6 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/suporte'
     | '/termos'
-    | '/vitrine'
     | '/_authenticated/analise'
     | '/_authenticated/clientes'
     | '/_authenticated/contas'
@@ -366,6 +365,7 @@ export interface FileRouteTypes {
     | '/demo/$id'
     | '/portfolio/$username'
     | '/vitrine/$id'
+    | '/vitrine/'
     | '/_authenticated/mensagens/$username'
     | '/_authenticated/post/$postId'
     | '/_authenticated/tag/$tag'
@@ -384,9 +384,10 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   SuporteRoute: typeof SuporteRoute
   TermosRoute: typeof TermosRoute
-  VitrineRoute: typeof VitrineRouteWithChildren
   DemoIdRoute: typeof DemoIdRoute
   PortfolioUsernameRoute: typeof PortfolioUsernameRoute
+  VitrineIdRoute: typeof VitrineIdRoute
+  VitrineIndexRoute: typeof VitrineIndexRoute
   SiteSlugCodeRoute: typeof SiteSlugCodeRoute
   ApiPublicJobsSemsiteDailyPostRoute: typeof ApiPublicJobsSemsiteDailyPostRoute
 }
@@ -447,13 +448,6 @@ declare module '@tanstack/react-router' {
       path: '/termos'
       fullPath: '/termos'
       preLoaderRoute: typeof TermosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vitrine': {
-      id: '/vitrine'
-      path: '/vitrine'
-      fullPath: '/vitrine'
-      preLoaderRoute: typeof VitrineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/analise': {
@@ -540,12 +534,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortfolioUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vitrine/': {
+      id: '/vitrine/'
+      path: '/vitrine'
+      fullPath: '/vitrine/'
+      preLoaderRoute: typeof VitrineIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vitrine/$id': {
       id: '/vitrine/$id'
-      path: '/$id'
+      path: '/vitrine/$id'
       fullPath: '/vitrine/$id'
       preLoaderRoute: typeof VitrineIdRouteImport
-      parentRoute: typeof VitrineRoute
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/mensagens/': {
       id: '/_authenticated/mensagens/'
@@ -638,17 +639,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface VitrineRouteChildren {
-  VitrineIdRoute: typeof VitrineIdRoute
-}
-
-const VitrineRouteChildren: VitrineRouteChildren = {
-  VitrineIdRoute: VitrineIdRoute,
-}
-
-const VitrineRouteWithChildren =
-  VitrineRoute._addFileChildren(VitrineRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -658,9 +648,10 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   SuporteRoute: SuporteRoute,
   TermosRoute: TermosRoute,
-  VitrineRoute: VitrineRouteWithChildren,
   DemoIdRoute: DemoIdRoute,
   PortfolioUsernameRoute: PortfolioUsernameRoute,
+  VitrineIdRoute: VitrineIdRoute,
+  VitrineIndexRoute: VitrineIndexRoute,
   SiteSlugCodeRoute: SiteSlugCodeRoute,
   ApiPublicJobsSemsiteDailyPostRoute: ApiPublicJobsSemsiteDailyPostRoute,
 }

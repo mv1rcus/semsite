@@ -7,7 +7,7 @@ import { listVitrine } from "@/lib/vitrine.functions";
 import { VitrineCard } from "@/components/VitrineCard";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/vitrine")({
+export const Route = createFileRoute("/vitrine/")({
   head: () => ({ meta: [{ title: "Vitrine de sites | SemSite" }, { name: "description", content: "Modelos de site prontos por ramo para usar com seus clientes." }] }),
   component: Vitrine,
 });
