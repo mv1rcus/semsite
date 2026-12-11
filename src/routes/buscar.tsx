@@ -26,7 +26,8 @@ import { FirstStepsCard } from "@/components/FirstStepsCard";
 import { useFollowUp } from "@/lib/use-follow-up";
 import { ClientStageSelect } from "@/components/ClientStageSelect";
 
-export const Route = createFileRoute("/_authenticated/buscar")({
+export const Route = createFileRoute("/buscar")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "SemSite | Encontre empresas sem site na sua cidade" },

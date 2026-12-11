@@ -39,3 +39,4 @@ standalone/html
 .env.development
 .env.production
 .env.local
+.env.lovable.bak

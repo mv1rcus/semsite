@@ -13,7 +13,7 @@ import { getModel, type ModelClient } from "@/lib/site-models";
 
 type Search = { n?: string; w?: string; c?: string; e?: string };
 
-/** Todos os modelos da vitrine são abertos para qualquer pessoa. */
+/** A galeria e os 5 folds da home são públicos; ver o código dos demais modelos e baixar exigem conta. */
 
 export const Route = createFileRoute("/vitrine/$id")({
   headers: () => ({ "cache-control": "public, max-age=300, stale-while-revalidate=600" }),
