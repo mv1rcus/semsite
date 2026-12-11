@@ -79,7 +79,7 @@ async function fileRows(filename: string, release: string) {
 }
 
 function signingKey() {
-  const key = process.env['SUPABASE_SERVICE_ROLE_KEY'];
+  const key = process.env['OVERTURE_CURSOR_SECRET'] || process.env['SUPABASE_SERVICE_ROLE_KEY'];
   if (!key) throw new Error('Não foi possível validar a página da busca.');
   return key;
 }
