@@ -4,6 +4,29 @@ O SemSite é um SaaS feito pra quem vende sites: freelancers e agências.
 
 Em vez de garimpar o Google Maps atrás de cliente, o SemSite encontra negócios locais que ainda não têm site nenhum, gera um site de demonstração pronto pra cada um e te ajuda a fechar a venda pelo WhatsApp.
 
+## Deploy no Cloudflare Workers (wrangler)
+
+Build e deploy pelo CLI:
+
+```bash
+npm install
+npm run build
+npx wrangler deploy --name gg
+```
+
+Antes do build, o `.env` local (não versionado) precisa das variáveis
+públicas do Supabase, que são embutidas no bundle do navegador:
+
+```
+VITE_SUPABASE_URL=https://lwufnkxhrxkwatotuvzg.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Sem elas o deploy sobe, mas o app quebra no navegador ("Missing Supabase
+environment variable(s)"). Os segredos do servidor (SUPABASE_SERVICE_ROLE_KEY,
+BREVO_API_KEY, LOVABLE_CRON_SECRET etc.) ficam como secrets do worker
+(`wrangler secret put`) e persistem entre deploys.
+
 ## Como funciona
 
 1. **Ache negócios sem site** — pesquise por cidade e categoria em todo o Brasil e veja só os negócios que ainda não têm presença na web.
