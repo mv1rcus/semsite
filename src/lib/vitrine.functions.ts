@@ -34,11 +34,16 @@ export const listVitrine = createServerFn({ method: "GET" })
   });
 
 /** Os htmls dos modelos ficam FORA do worker: blobs cifrados (gzip + AES-256-GCM) na branch `assets` do repo. So o servidor tem a chave. */
-const BLOB_BASE = "https://raw.githubusercontent.com/mv1rcus/semsite/assets";
+const BLOB_RAW = "https://raw.githubusercontent.com/mv1rcus/semsite/assets";
+const BLOB_API = "https://api.github.com/repos/mv1rcus/semsite/contents";
 async function loadModelHtml(id: string): Promise<string> {
   const secret = (process.env["MODEL_BLOB_KEY"] ?? "").trim();
   if (secret.length < 32) throw new Error("Código indisponível no momento.");
-  const res = await fetch(`${BLOB_BASE}/${encodeURIComponent(id)}.bin`);
+  // O repo é privado: com token vai pela API; sem token tenta o raw (repo público).
+  const token = (process.env["MODEL_BLOB_GH_TOKEN"] ?? "").trim();
+  const res = token
+    ? await fetch(`${BLOB_API}/${encodeURIComponent(id)}.bin?ref=assets`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw" } })
+    : await fetch(`${BLOB_RAW}/${encodeURIComponent(id)}.bin`);
   if (!res.ok) throw new Error("Modelo não encontrado.");
   const buf = new Uint8Array(await res.arrayBuffer());
   const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
