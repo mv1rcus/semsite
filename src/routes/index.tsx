@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Lock, Search, MonitorSmartphone, MessageCircle, Eye, Star, FileText, X, Check, UserRound, Store, ScanSearch, ChartNoAxesCombined } from "lucide-react";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailAuthDialog } from "@/components/EmailAuthDialog";
 
@@ -25,8 +24,6 @@ const videoPoster = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http:/
 
 function Login() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { if (data.session) navigate({ to: "/buscar" }); });
@@ -36,41 +33,7 @@ function Login() {
     return () => data.subscription.unsubscribe();
   }, [navigate]);
 
-  const [askTerms, setAskTerms] = useState(false);
   const [emailAuth, setEmailAuth] = useState(false);
-  const [accepted, setAccepted] = useState(false);
-
-  function signIn() {
-    let ok = false;
-    try { ok = localStorage.getItem("semsite_terms_ok") === "1"; } catch { /* sem storage */ }
-    if (ok) { void doSignIn(); return; }
-    setAccepted(false); setAskTerms(true);
-  }
-
-  function confirmTerms() {
-    if (!accepted) return;
-    try { localStorage.setItem("semsite_terms_ok", "1"); } catch { /* sem storage */ }
-    setAskTerms(false);
-    void doSignIn();
-  }
-
-  async function doSignIn() {
-    setLoading(true); setError("");
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (result.error) { setError("Não foi possível entrar com o Google. Tente novamente."); setLoading(false); return; }
-    if (result.redirected) return;
-    navigate({ to: "/buscar" });
-  }
-
-  const googleButton = (label: string, className = "") => (
-    <button type="button" disabled={loading} onClick={signIn} className={`login-cta flex items-center justify-between rounded-2xl py-1 pl-5 pr-1 font-bold disabled:opacity-60 ${className}`}>
-      <span className="flex items-center gap-3">
-        <svg viewBox="0 0 48 48" className="size-5 rounded-full bg-foreground p-0.5" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-        {loading ? "Entrando…" : label}
-      </span>
-      <span className="grid size-11 place-items-center rounded-xl bg-background/30"><ArrowRight className="size-5" /></span>
-    </button>
-  );
 
   return (
     <main className="login-page min-h-screen">
@@ -80,7 +43,7 @@ function Login() {
           <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-4 text-sm font-semibold">
             <a href="#catalogo" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Demonstrações</a>
             <a href="#como-funciona" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Como funciona</a>
-            <button type="button" disabled={loading} onClick={signIn} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Entrar</button>
+            <button type="button" onClick={() => setEmailAuth(true)} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary">Entrar</button>
           </nav>
         </div>
       </header>
@@ -92,11 +55,9 @@ function Login() {
             <p className="kicker-pill"><span className="pulse-dot" />/ DO PRIMEIRO CONTATO À DEMONSTRAÇÃO</p>
             <h1 className="mt-3 font-display text-6xl leading-[0.9] sm:text-7xl">Encontre quem<br /><span className="text-gradient-primary">precisa de site.</span></h1>
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">Ache o negócio, mostre o site pronto e feche pelo WhatsApp. Do primeiro contato à demonstração pronta.</p>
-            {googleButton("Começar com Google", "mt-8 w-full max-w-md")}
             <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>
             <button type="button" onClick={() => navigate({ to: "/buscar" })} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary">Usar sem conta</button>
-            {error && <p role="alert" className="mt-3 text-sm text-primary">{error}</p>}
-            <p className="mt-6 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.2em] text-muted-foreground"><Lock className="size-3.5 text-primary" /> ACESSO SEGURO COM GOOGLE OU E-MAIL</p>
+            <p className="mt-6 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.2em] text-muted-foreground"><Lock className="size-3.5 text-primary" /> ACESSO SEGURO COM E-MAIL</p>
             <p className="mt-3 text-xs text-muted-foreground">Ao continuar, você concorda com os <Link to="/termos" className="underline hover:text-foreground">Termos de Uso</Link> e a <Link to="/privacidade" className="underline hover:text-foreground">Política de Privacidade</Link>.</p>
           </section>
 
@@ -204,7 +165,7 @@ function Login() {
               <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Sites de demonstração e mensagem personalizada</li>
               <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Análise de negócios e selo no perfil</li>
             </ul>
-            <button type="button" disabled={loading} onClick={signIn} className="mt-6 rounded-xl border border-border px-4 py-3 font-bold transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60">Começar com Google</button>
+            <button type="button" onClick={() => setEmailAuth(true)} className="mt-6 rounded-xl border border-border px-4 py-3 font-bold transition-colors hover:border-primary/60 hover:text-primary">Criar conta grátis</button>
           </article>
         </div>
       </section>
@@ -215,9 +176,9 @@ function Login() {
         <div className="mt-6 space-y-3">
           {[
             ["O SemSite é pago?", "Não. O SemSite é 100% grátis: buscas sem limite, demonstrações, mensagem personalizada e análise, tudo liberado para todas as contas."],
-            ["Preciso ter conta Google?", "Não. Você pode entrar com o Google ou criar a conta com e-mail e senha. Se esquecer a senha, é só pedir o link de nova senha no seu e-mail. A conta permite guardar seus clientes e acessar a plataforma."],
+            ["Preciso ter conta Google?", "Não. A conta é criada com e-mail e senha. Se esquecer a senha, é só pedir o link de nova senha no seu e-mail. A conta permite guardar seus clientes e acessar a plataforma."],
             ["De onde vêm os negócios listados?", "Dos dados abertos da Overture Maps. Mostramos registros com telefone e sem site próprio cadastrado na base. A cobertura e a atualização variam por município; confirme as informações antes de abordar."],
-            ["Preciso instalar alguma coisa?", "Não. O SemSite funciona no navegador, no celular e no computador. É só entrar com o Google ou com e-mail e senha."],
+            ["Preciso instalar alguma coisa?", "Não. O SemSite funciona no navegador, no celular e no computador. É só entrar com e-mail e senha."],
             ["O SemSite envia mensagens sozinho?", "Você inicia a conversa com o cliente pelo WhatsApp. A plataforma ajuda com a demonstração e a mensagem de abordagem."],
             ["O SemSite garante que vou fechar clientes?", "Não. A plataforma ajuda na prospecção e na apresentação do seu trabalho. A negociação e os resultados dependem de cada caso."],
           ].map(([question, answer]) => (
@@ -231,9 +192,9 @@ function Login() {
 
       <section className="login-wave reveal mx-auto mt-16 mb-8 max-w-6xl rounded-3xl border border-border p-8 text-center sm:px-6">
         <h2 className="font-display text-5xl leading-none">Seu próximo cliente <span className="text-gradient-primary">já está esperando.</span></h2>
-        <p className="mt-3 text-sm text-muted-foreground">Entre com o Google e comece a prospectar agora.</p>
-        <button type="button" disabled={loading} onClick={signIn} className="login-cta mx-auto mt-6 flex items-center gap-3 rounded-2xl px-6 py-3 font-bold disabled:opacity-60">
-          {loading ? "Entrando…" : "Começar agora com Google"} <ArrowRight className="size-5" />
+        <p className="mt-3 text-sm text-muted-foreground">Entre com seu e-mail e comece a prospectar agora.</p>
+        <button type="button" onClick={() => setEmailAuth(true)} className="login-cta mx-auto mt-6 flex items-center gap-3 rounded-2xl px-6 py-3 font-bold">
+          Começar agora <ArrowRight className="size-5" />
         </button>
       </section>
 
@@ -248,20 +209,7 @@ function Login() {
         </nav>
       </footer>
       {emailAuth && <EmailAuthDialog onClose={() => setEmailAuth(false)} onSignedIn={() => { setEmailAuth(false); navigate({ to: "/buscar" }); }} />}
-      {askTerms && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-labelledby="termos-titulo" onClick={() => setAskTerms(false)}>
-          <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 id="termos-titulo" className="font-display text-2xl">Antes de continuar</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Para criar sua conta ou entrar, aceite os termos abaixo.</p>
-            <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm">
-              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
-              <span>Li e aceito os <Link to="/termos" target="_blank" className="font-semibold underline">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" className="font-semibold underline">Política de Privacidade</Link>.</span>
-            </label>
-            <button type="button" disabled={!accepted || loading} onClick={confirmTerms} className="login-cta mt-6 w-full rounded-xl px-4 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40">Continuar com Google</button>
-            <button type="button" onClick={() => setAskTerms(false)} className="mt-3 w-full text-sm text-muted-foreground hover:text-foreground">Cancelar</button>
-          </div>
-        </div>
-      )}
+
     </main>
   );
 }

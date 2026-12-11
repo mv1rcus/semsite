@@ -40,6 +40,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    // Chunk de rota sumiu depois de um deploy (aba aberta ou HTML velho em cache):
+    // recarrega uma vez pra buscar o build novo em vez de prender a pessoa na tela de erro.
+    const message = String((error as { message?: unknown })?.message ?? error ?? "");
+    if (/dynamically imported module|Loading chunk|ChunkLoadError|module script failed/i.test(message)) {
+      try {
+        if (sessionStorage.getItem("semsite-chunk-reload") === "1") return;
+        sessionStorage.setItem("semsite-chunk-reload", "1");
+      } catch { /* sem storage */ }
+      window.location.reload();
+    }
   }, [error]);
 
   return (
@@ -117,6 +127,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    // Página carregou: libera uma nova tentativa de auto-reload se um deploy futuro quebrar chunks de novo.
+    try { sessionStorage.removeItem("semsite-chunk-reload"); } catch { /* sem storage */ }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
