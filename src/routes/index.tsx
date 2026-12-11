@@ -198,24 +198,32 @@ function Login() {
         </button>
       </section>
 
-      <footer className="mx-auto flex max-w-6xl flex-col justify-between gap-4 border-t border-border px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
-        <p><span className="font-display text-xl text-foreground">SEMSITE</span><br />Ferramentas para apresentar seu trabalho e encontrar clientes.</p>
-        <nav aria-label="Navegação do rodapé" className="flex flex-wrap gap-4">
-          <a href="#como-funciona" className="hover:text-foreground">Como funciona</a>
-          <a href="#duvidas" className="hover:text-foreground">Dúvidas</a>
-          <Link to="/termos" className="hover:text-foreground">Termos de Uso</Link>
-          <Link to="/privacidade" className="hover:text-foreground">Política de Privacidade</Link>
-          <Link to="/suporte" className="hover:text-foreground">Suporte</Link>
-        </nav>
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider">Siga o SemSite</span>
-          <div className="flex gap-4">
-            <a href="https://instagram.com/semsite.app" target="_blank" rel="noreferrer" aria-label="Instagram do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
-              <Instagram className="size-4" /> Instagram
-            </a>
-            <a href="https://www.tiktok.com/@semsiteapp" target="_blank" rel="noreferrer" aria-label="TikTok do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-4" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.4" /></svg> TikTok
-            </a>
+      <footer className="mx-auto max-w-6xl border-t border-border px-4 py-10 text-sm text-muted-foreground sm:px-6">
+        <div className="flex flex-col gap-8 sm:flex-row sm:justify-between sm:gap-12">
+          <div className="max-w-xs">
+            <p className="font-display text-xl text-foreground">SEMSITE</p>
+            <p className="mt-2 leading-relaxed">Ferramentas para apresentar seu trabalho e encontrar clientes.</p>
+          </div>
+          <nav aria-label="Navegação do rodapé" className="flex flex-col gap-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-foreground/70">Navegação</span>
+            <div className="flex flex-col gap-2">
+              <a href="#como-funciona" className="hover:text-foreground">Como funciona</a>
+              <a href="#duvidas" className="hover:text-foreground">Dúvidas</a>
+              <Link to="/termos" className="hover:text-foreground">Termos de Uso</Link>
+              <Link to="/privacidade" className="hover:text-foreground">Política de Privacidade</Link>
+              <Link to="/suporte" className="hover:text-foreground">Suporte</Link>
+            </div>
+          </nav>
+          <div className="flex flex-col gap-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-foreground/70">Siga o SemSite</span>
+            <div className="flex flex-col gap-2">
+              <a href="https://instagram.com/semsite.app" target="_blank" rel="noreferrer" aria-label="Instagram do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
+                <Instagram className="size-4" /> Instagram
+              </a>
+              <a href="https://www.tiktok.com/@semsiteapp" target="_blank" rel="noreferrer" aria-label="TikTok do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-4" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.4" /></svg> TikTok
+              </a>
+            </div>
           </div>
         </div>
       </footer>
