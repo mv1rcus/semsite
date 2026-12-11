@@ -26,9 +26,8 @@ export const authorizeModelUse = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/** Galeria: todos os modelos liberados para todas as contas. */
+/** Galeria pública: a lista de modelos é aberta; ver o código e baixar continuam exigindo conta. */
 export const listVitrine = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
   .handler(async () => {
     const { PREMIUM_MODELS } = await import("./premium-models");
     return { models: PREMIUM_MODELS };
@@ -48,9 +47,8 @@ async function loadModelHtml(id: string): Promise<string> {
   return await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
 }
 
-/** Codigo do modelo: um .html unico (JS, CSS e imagens dentro), montado so no servidor. */
+/** Codigo do modelo: um .html unico (JS, CSS e imagens dentro), montado no servidor e liberado para qualquer pessoa. */
 export const getModelCode = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((d) => promptSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { getPremium } = await import("./premium-models");

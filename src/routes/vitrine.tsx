@@ -1,12 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { ProspectTabs } from "@/components/ProspectTabs";
 import { searchPremium, type PremiumModel } from "@/lib/premium-models";
 import { listVitrine } from "@/lib/vitrine.functions";
 import { VitrineCard } from "@/components/VitrineCard";
+import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/_authenticated/vitrine")({
+export const Route = createFileRoute("/vitrine")({
   head: () => ({ meta: [{ title: "Vitrine de sites | SemSite" }, { name: "description", content: "Modelos de site prontos por ramo para usar com seus clientes." }] }),
   component: Vitrine,
 });
@@ -41,6 +42,15 @@ function Vitrine() {
   const [q, setQ] = useState("");
   const [data, setData] = useState<VitrineData | null>(() => (cache && Date.now() - cache.at < CACHE_TTL_MS ? cache.data : null));
   const restoreY = useRef<number | null>(null);
+  // Galeria pública: quem não tem conta vê os modelos; as abas internas só aparecem logado.
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getUser()
+      .then(({ data: d }) => { if (alive) setLoggedIn(!!d.user); })
+      .catch(() => { if (alive) setLoggedIn(false); });
+    return () => { alive = false; };
+  }, []);
 
   // Recupera posição e busca salvas quando volta de um modelo.
   useEffect(() => {
@@ -69,7 +79,16 @@ function Vitrine() {
   const shown = useMemo(() => searchPremium(q, all), [q, all]);
   return (
     <>
-      <ProspectTabs active="vitrine" />
+      {loggedIn === null ? null : loggedIn ? (
+        <ProspectTabs active="vitrine" />
+      ) : (
+        <header className="sticky top-0 z-50 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between">
+            <Link to="/" className="font-display text-xl">SEMSITE</Link>
+            <Link to="/" className="rounded-full border border-border px-5 py-2 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar</Link>
+          </div>
+        </header>
+      )}
       <main className="mx-auto max-w-6xl px-4 py-5">
         <label className="relative block"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar referência, estilo ou ramo (ex: hamburgueria, pet, barbearia)" aria-label="Pesquisar modelos" className="h-12 w-full rounded-2xl border border-border bg-card pl-11 pr-4 text-sm outline-none focus:border-primary" /></label>
         <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
