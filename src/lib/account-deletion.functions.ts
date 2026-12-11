@@ -78,6 +78,6 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       return { ok: true, emailSent };
     } catch (e) {
       console.error("deleteMyAccount", e);
-      return { ok: false, error: "Não foi possível excluir sua conta agora. Tente de novo ou escreva para semsiteapp@gmail.com." };
+      return { ok: false, error: "Não foi possível excluir sua conta agora. Tente de novo ou escreva para semsiteapp@outlook.com." };
     }
   });

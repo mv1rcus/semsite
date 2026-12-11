@@ -1,4 +1,4 @@
-// Envio de e-mail transacional pelo relay no Google Apps Script da conta semsiteapp@gmail.com.
+// Envio de e-mail transacional pelo relay no Google Apps Script da conta semsiteapp@outlook.com.
 // Segredos (backend): MAIL_RELAY_URL e MAIL_RELAY_TOKEN. Sem eles, nada é enviado (e nada quebra).
 // Regra: falha de e-mail NUNCA pode derrubar o fluxo que chamou o envio.
 

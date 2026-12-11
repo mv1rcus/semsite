@@ -56,7 +56,7 @@ export const createTicket = createServerFn({ method: "POST" })
       return { ok: true, number: 0 };
     } catch (e) {
       console.error("tickets: falha ao criar:", e);
-      return { ok: false, error: "Não foi possível enviar agora. Tente de novo ou escreva para semsiteapp@gmail.com." };
+      return { ok: false, error: "Não foi possível enviar agora. Tente de novo ou escreva para semsiteapp@outlook.com." };
     }
   });
 

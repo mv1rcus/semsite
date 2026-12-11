@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-const CONTATO = "semsiteapp@gmail.com";
+const CONTATO = "semsiteapp@outlook.com";
 
 export const Route = createFileRoute("/privacidade")({
   head: () => ({

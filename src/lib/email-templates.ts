@@ -2,7 +2,7 @@
 import type { MailMessage } from "@/lib/email.server";
 
 const SITE = "https://semsite.lovable.app";
-const CONTACT = "semsiteapp@gmail.com";
+const CONTACT = "semsiteapp@outlook.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function layout(title: string, paragraphs: string[], cta?: { label: string; href: string }) {
