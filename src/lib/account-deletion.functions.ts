@@ -12,26 +12,16 @@ async function removeUserFiles(admin: any, userId: string) {
   }
 }
 
-// E-mail de confirmação. Só sai se houver provedor configurado (RESEND_API_KEY + ACCOUNT_EMAIL_FROM).
-async function sendDeletionEmail(to: string): Promise<boolean> {
-  const key = process.env["RESEND_API_KEY"];
-  const from = process.env["ACCOUNT_EMAIL_FROM"];
-  if (!key || !from || !to) return false;
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: "Sua conta no SemSite foi excluída",
-        text: "Sua conta no SemSite foi excluída e seus dados foram apagados. Se você não fez isso, responda este e-mail. Obrigado por ter usado o SemSite.",
-      }),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+// E-mail de confirmação. Vai pelo remetente transacional (Brevo, com relay de fallback)
+// e fica registrado em email_log como os demais. Nunca derruba a exclusão.
+async function sendDeletionEmail(to: string, userId: string): Promise<boolean> {
+  if (!to) return false;
+  const configured = Boolean(process.env["BREVO_API_KEY"] || (process.env["MAIL_RELAY_URL"] && process.env["MAIL_RELAY_TOKEN"]));
+  if (!configured) return false;
+  const { sendOnce } = await import("@/lib/email.server");
+  const { accountDeletedEmail } = await import("@/lib/email-templates");
+  await sendOnce(`account-deleted-${userId}`, "account_deleted", accountDeletedEmail(to));
+  return true;
 }
 
 export const deleteMyAccount = createServerFn({ method: "POST" })
@@ -74,7 +64,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       if (authErr) throw new Error(authErr.message);
 
       // 3) Confirmação por e-mail (depois de tudo apagado).
-      const emailSent = await sendDeletionEmail(email);
+      const emailSent = await sendDeletionEmail(email, userId);
       return { ok: true, emailSent };
     } catch (e) {
       console.error("deleteMyAccount", e);

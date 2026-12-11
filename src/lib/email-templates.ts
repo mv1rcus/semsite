@@ -1,7 +1,7 @@
 // Textos dos e-mails transacionais do SemSite (PT-BR, assinados só "SemSite").
 import type { MailMessage } from "@/lib/email.server";
 
-const SITE = "https://semsite.lovable.app";
+const SITE = "https://gg.semsite.workers.dev";
 const CONTACT = "semsiteapp@outlook.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -62,3 +62,15 @@ export function welcomeEmail(to: string): MailMessage {
   );
 }
 
+export function accountDeletedEmail(to: string): MailMessage {
+  return build(
+    to,
+    "Sua conta no SemSite foi excluída",
+    "Conta excluída",
+    [
+      "Sua conta no SemSite foi excluída e seus dados foram apagados.",
+      "Se você não fez isso, responda este e-mail agora.",
+      "Obrigado por ter usado o SemSite.",
+    ],
+  );
+}

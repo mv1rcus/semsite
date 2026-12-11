@@ -26,7 +26,7 @@ export const Route = createFileRoute("/portfolio/$username")({
 
 function PortfolioPage() {
   const portfolio = Route.useLoaderData();
-  const origin = typeof window === "undefined" ? "https://semsite.lovable.app" : window.location.origin;
+  const origin = typeof window === "undefined" ? "https://gg.semsite.workers.dev" : window.location.origin;
   const hrefFor = (demo: { id: string; name: string; slug: string | null }) =>
     demo.slug && DEMO_SLUG_RE.test(demo.slug) ? `/${demo.slug}` : `/site/${demonstrationSlug(demo.name)}/${demonstrationCode(demo.id)}`;
   return (

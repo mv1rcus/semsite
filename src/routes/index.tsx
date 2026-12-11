@@ -67,7 +67,7 @@ function Login() {
               <p className="text-xs text-muted-foreground">Dê o play e descubra como encontrar seus próximos clientes.</p>
             </div>
             <div className="devframe">
-              <div className="devbar" aria-hidden="true"><i /><i /><i /><em>semsite.lovable.app</em></div>
+              <div className="devbar" aria-hidden="true"><i /><i /><i /><em>gg.semsite.workers.dev</em></div>
               <video src="/semsite-apresentacao-v2.mp4" poster={videoPoster} controls playsInline preload="metadata" aria-label="Vídeo de apresentação do SemSite" className="aspect-video w-full object-contain" />
             </div>
           </section>
