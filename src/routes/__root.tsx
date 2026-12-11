@@ -102,7 +102,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `if (location.hostname.endsWith("lovable.app")) { location.replace("https://semsite.app.workers.dev" + location.pathname + location.search + location.hash); }`,
+            __html: `if (location.hostname.endsWith("lovable.app")) { location.replace("https://gg.semsite.workers.dev" + location.pathname + location.search + location.hash); }`,
           }}
         />
         <HeadContent />
