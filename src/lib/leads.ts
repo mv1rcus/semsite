@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SiteAudit } from "./site-audit";
 
 // Pagination cursors are signed and query-bound by the server.
 export const searchInputSchema = z.object({
@@ -17,6 +18,8 @@ export type Lead = {
   // Optional contact fields in open-data records and historical saved leads.
   email?: string | null; instagram?: string | null; facebook?: string | null;
   source?: "google" | "osm" | "overture";
+  // Presentes só nos leads do feed "Serviço urgente" (negócio COM site, testado pelo robô).
+  website?: string | null; siteAudit?: SiteAudit | null;
 };
 
 // Brazilian mobiles have 9 digits starting with 9 after the DDD; landlines rarely use WhatsApp.

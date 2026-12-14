@@ -1,0 +1,222 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, MessageCircle, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
+import { getDiscoveryFeed } from "@/lib/discovery.functions";
+import { detectNiche } from "@/lib/business-niche";
+import { isMobilePhone, phoneCallLink, type Lead } from "@/lib/leads";
+import { buildScript } from "@/lib/xray";
+import { VERDICT_LABEL, type SiteVerdict } from "@/lib/site-audit";
+import { Button } from "@/components/ui/button";
+import { OceanScene } from "@/components/OceanScene";
+import { ProspectTabs } from "@/components/ProspectTabs";
+import { BusinessXrayDialog } from "@/components/BusinessXrayDialog";
+import { XrayDialog } from "@/components/XrayDialog";
+
+export const Route = createFileRoute("/servico-urgente")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "SemSite | Serviço urgente — sites com problema" },
+      { name: "description", content: "Negócios com site fora do ar, sem HTTPS, que não abre no celular ou desatualizado, encontrados pela varredura semanal do SemSite. Leads prontos para oferecer um site refeito." },
+    ],
+  }),
+  component: ServicoUrgente,
+});
+
+type FeedLead = {
+  id: string; name: string; category: string | null; phone: string | null; address: string;
+  website: string; shot: string | null;
+  audit: { score: number | null; verdict: SiteVerdict; reasons: string[]; ms: number | null; checkedAt: string };
+};
+type Feed = {
+  city: { id: string; name: string; uf: string };
+  checkedAt: string;
+  generatedAt: string | null;
+  totals: { sites: number; down: number; bad: number; ok: number; blocked: number };
+  citiesCovered: number;
+  leads: FeedLead[];
+};
+
+function toLead(l: FeedLead): Lead {
+  return {
+    id: l.id, name: l.name, address: l.address, phone: l.phone, intlPhone: l.phone,
+    rating: null, reviews: null, category: l.category, mapsUrl: null,
+    website: l.website, siteAudit: l.audit, source: "overture",
+  };
+}
+
+const SEAL_CLASS: Record<SiteVerdict, string> = {
+  down: "bg-destructive/15 text-destructive",
+  bad: "bg-amber-500/15 text-amber-500",
+  ok: "bg-green-500/15 text-green-500",
+  blocked: "bg-muted text-muted-foreground",
+};
+
+function ShotImage({ src, name }: { src: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="flex h-40 items-center justify-center rounded-md border border-dashed border-border bg-muted/40 text-muted-foreground">
+        <span className="flex items-center gap-2 text-xs"><Globe className="size-4" />Print indisponível — abra o site pra conferir</span>
+      </div>
+    );
+  }
+  return <img src={src} alt={`Print do site de ${name}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-40 w-full rounded-md border border-border object-cover object-top" />;
+}
+
+function ServicoUrgente() {
+  const fetchFeed = useServerFn(getDiscoveryFeed);
+  const [feed, setFeed] = useState<Feed | null>(null);
+  const [notReady, setNotReady] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [seen, setSeen] = useState<string[]>([]);
+  const [xrayLead, setXrayLead] = useState<Lead | null>(null);
+  const [bizXrayLead, setBizXrayLead] = useState<Lead | null>(null);
+
+  const load = useCallback(async (exclude: string[] = []) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await fetchFeed({ data: { exclude } });
+      if (!r.ready) { setNotReady(true); setFeed(null); return; }
+      setNotReady(false);
+      setFeed(r as Feed);
+      setSeen((s) => [...s.filter((id) => id !== r.city.id), r.city.id].slice(-30));
+    } catch {
+      setError("Não foi possível carregar a varredura agora. Tente novamente em instantes.");
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchFeed]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <main className="search-page relative min-h-screen px-4 pb-20 pt-3 sm:px-8">
+      <OceanScene />
+      <ProspectTabs active="urgent" />
+
+      <section className="mx-auto mt-7 max-w-6xl sm:mt-10">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="kicker-pill mb-3"><span className="pulse-dot" />Varredura semanal</p>
+            <h1 className="font-display text-5xl leading-[0.92] tracking-wide sm:text-6xl">Serviço <span className="text-gradient-primary">urgente.</span></h1>
+            <p className="mt-3 text-sm text-muted-foreground sm:text-base">O robô testou os sites dos negócios e separou os piores pra você refazer. Uma cidade por vez, do pior pro melhor.</p>
+          </div>
+        </div>
+
+        {feed && (
+          <div className="mt-6 grid grid-cols-3 divide-x border-y py-5 sm:max-w-xl">
+            {[
+              { label: "Sites testados", value: feed.totals.sites.toLocaleString("pt-BR") },
+              { label: "Fora do ar", value: feed.totals.down.toLocaleString("pt-BR") },
+              { label: "Sites ruins", value: feed.totals.bad.toLocaleString("pt-BR") },
+            ].map((metric) => (
+              <div key={metric.label} className="px-2 first:pl-0 sm:px-5">
+                <p className="font-display text-3xl font-bold text-primary">{metric.value}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{metric.label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="mt-6 flex flex-col gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex gap-2 text-sm text-destructive"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{error}</p>
+            <Button size="sm" variant="outline" disabled={loading} onClick={() => load(seen)}><RefreshCw className="size-4" />Tentar novamente</Button>
+          </div>
+        )}
+
+        {loading && (
+          <div aria-live="polite" className="mt-8">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Carregando os piores sites da varredura…</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="glass h-72 animate-pulse rounded-lg" />)}</div>
+          </div>
+        )}
+
+        {notReady && !loading && !error && (
+          <div className="glass mt-8 rounded-lg p-6 text-center">
+            <Siren className="mx-auto size-8 text-muted-foreground" />
+            <p className="mt-3 font-semibold">A varredura ainda não cobriu cidades suficientes.</p>
+            <p className="mt-1 text-sm text-muted-foreground">O robô roda toda semana e vai completando o mapa. Volte em breve.</p>
+          </div>
+        )}
+
+        {feed && !loading && (
+          <>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                <span className="font-bold text-primary">{feed.leads.length}</span> piores sites em <span className="font-semibold text-foreground">{feed.city.name}, {feed.city.uf}</span>
+                {" · "}testados em {new Date(feed.checkedAt).toLocaleDateString("pt-BR")}
+              </p>
+              <Button variant="secondary" size="sm" disabled={loading} onClick={() => load(seen)}>
+                <RefreshCw className="size-4" />Outra cidade
+              </Button>
+            </div>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {feed.leads.map((l) => {
+                const lead = toLead(l);
+                const seal = SEAL_CLASS[l.audit.verdict];
+                const { message } = buildScript(lead, `${feed.city.name}, ${feed.city.uf}`);
+                const digits = (l.phone ?? "").replace(/\D/g, "");
+                const wa = isMobilePhone(lead) && digits ? `https://wa.me/${digits.startsWith("55") ? digits : `55${digits}`}?text=${encodeURIComponent(message)}` : null;
+                return (
+                  <article key={l.id} className="glass flex min-w-0 flex-col rounded-lg p-5 transition-colors hover:border-primary/50">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="min-w-0 break-words text-lg font-bold">{l.name}</h3>
+                      <span className={`flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold ${seal}`}>
+                        <Siren className="size-3" />{VERDICT_LABEL[l.audit.verdict]}
+                      </span>
+                    </div>
+                    <p className="text-xs uppercase tracking-wide text-primary">{detectNiche(l.name, null, l.category)}</p>
+                    <p className="mt-2 font-display text-3xl font-bold text-foreground">
+                      {l.audit.score}<span className="text-base font-normal text-muted-foreground">/100</span>
+                    </p>
+                    <div className="mt-2"><ShotImage src={l.shot} name={l.name} /></div>
+                    <a href={l.website} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-1.5 break-all text-xs text-primary underline underline-offset-2">
+                      <ExternalLink className="size-3.5 shrink-0" />{l.website.replace(/^https?:\/\//, "")}
+                    </a>
+                    <ul className="mt-2 space-y-1">
+                      {l.audit.reasons.map((reason) => (
+                        <li key={reason} className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                          <X className="mt-0.5 size-3 shrink-0 text-destructive" />{reason}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 flex gap-1.5 break-words text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" />{l.address}</p>
+                    {l.phone && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-4 shrink-0" />{l.phone}<span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isMobilePhone(lead) ? "bg-whatsapp/15 text-whatsapp" : "bg-muted text-muted-foreground"}`}>{isMobilePhone(lead) ? "Celular (WhatsApp)" : "Fixo"}</span></p>}
+                    <Button variant="outline" className="mt-3" onClick={() => setBizXrayLead(lead)}><ScanSearch />Raio-X do negócio</Button>
+                    <Button variant="outline" className="mt-2" onClick={() => setXrayLead(lead)}><Radar />Roteiro de vendas</Button>
+                    <div className="mt-auto flex gap-2 pt-4">
+                      {wa ? (
+                        <Button asChild variant="whatsapp" className="min-w-0 flex-1">
+                          <a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="size-4" />Oferecer site refeito</a>
+                        </Button>
+                      ) : (
+                        <span className="flex-1 self-center text-sm text-muted-foreground">{l.phone ? "Fixo: ligue para oferecer" : "Sem telefone cadastrado"}</span>
+                      )}
+                      {phoneCallLink(lead) && (
+                        <Button asChild variant="outline" size="icon" aria-label={`Ligar para ${l.name}`}>
+                          <a href={phoneCallLink(lead)!}><Phone className="size-4" /></a>
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="mt-6 text-xs text-muted-foreground">
+              O robô testa a página inicial de cada site toda semana (nota de primeira peneira, não auditoria completa). Sites que bloqueiam teste automático não entram na lista.
+              {" "}{feed.citiesCovered.toLocaleString("pt-BR")} cidades na varredura · dados abertos da <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer" className="underline">Overture Maps</a>.
+            </p>
+          </>
+        )}
+      </section>
+      {bizXrayLead && <BusinessXrayDialog key={bizXrayLead.id} lead={bizXrayLead} city={feed ? `${feed.city.name}, ${feed.city.uf}` : ""} close={() => setBizXrayLead(null)} />}
+      {xrayLead && <XrayDialog key={xrayLead.id} lead={xrayLead} city={feed ? `${feed.city.name}, ${feed.city.uf}` : ""} close={() => setXrayLead(null)} />}
+    </main>
+  );
+}

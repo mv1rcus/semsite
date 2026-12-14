@@ -31,6 +31,20 @@ export function BusinessXrayDialog({ lead, city, close }: { lead: Lead; city: st
           <p className="rounded-md bg-muted p-3 text-sm">{x.opportunity}</p>
           <p className="text-xs text-muted-foreground">Lead {x.heatLabel.toLowerCase()}{x.reasons.length ? `: ${x.reasons.join(", ").toLowerCase()}` : ""}.</p>
         </section>
+        {x.siteIssues && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">Problemas encontrados no site</h3>
+            <ul className="space-y-1.5 text-sm">
+              {x.siteIssues.map((issue) => (
+                <li key={issue} className="flex items-start gap-2">
+                  <X className="mt-0.5 size-4 shrink-0 text-destructive" />
+                  <span className="text-muted-foreground">{issue}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!x.siteIssues && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">Conferir antes de abordar</h3>
           <p className="text-xs text-muted-foreground">{check.note}</p>
@@ -46,6 +60,7 @@ export function BusinessXrayDialog({ lead, city, close }: { lead: Lead; city: st
           </div>
           <p className="rounded-md bg-muted p-3 text-sm">{siteStatusText(status)}</p>
         </section>
+        )}
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">Presença digital</h3>
           <ul className="space-y-1.5 text-sm">
