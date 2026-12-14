@@ -20,6 +20,47 @@ export const VERDICT_LABEL: Record<SiteVerdict, string> = {
   blocked: "Não testado",
 };
 
+// Órgãos e serviços públicos não são lead: governo não compra site de vendedor.
+// O filtro olha o domínio, a categoria da base e o nome do negócio.
+// .edu.br fica fora: faculdades privadas (UNIASSELVI etc.) são leads reais.
+const GOV_HOST_RE = /\.(gov|leg|jus|mp|def|mil)\.br$/i;
+const GOV_CATS = new Set([
+  "government_office", "public_administration", "courthouse", "fire_station",
+  "police_station", "post_office", "townhall", "public_library",
+]);
+const GOV_NAME_RE = new RegExp(
+  [
+    "prefeitura", "c[âa]mara (municipal|de vereadores|dos vereadores)", "secretaria (municipal|estadual|de sa[úu]de|de educa[cç][ãa]o|de obras|de fazenda)",
+    "escola (municipal|estadual)", "col[ée]gio (municipal|estadual|militar)", "centro educacional (p[úu]blico|municipal|estadual)",
+    "hospital (municipal|estadual|geral|p[úu]blico|de base|regional)", "maternidade (municipal|estadual)",
+    "\\bup[as]\\b", "\\bubs\\b", "posto de sa[úu]de", "centro de sa[úu]de", "unidade b[áa]sica",
+    "f[óo]rum\\b", "detran", "pol[íi]cia (militar|civil|federal|rodovi[áa]ria)", "corpo de bombeiros", "quartel",
+    "\\binss\\b", "receita federal", "minist[ée]rio p[úu]blico", "defensoria p[úu]blica", "tribunal",
+    "universidade (federal|estadual)", "instituto federal", "\\bif[a-z]{2,3}\\b", "\\bunif[a-z]+\\b", "\\buf[a-z]{2}\\b",
+    "biblioteca (municipal|p[úu]blica|estadual)", "museu (municipal|estadual)", "est[áa]dio municipal",
+    "terminal rodovi[áa]rio", "\\bsetrans\\b", "\\bdetran\\b", "\\bsemed\\b", "\\bsemsa\\b", "\\bsemus\\b",
+  ].join("|"),
+  "i",
+);
+// Escolas públicas abreviadas: "EE Coração de Jesus", "EM Prof. Anésia", "E.E. João XXIII".
+const PUBLIC_SCHOOL_ABBR_RE = /^(EE|EM|E\.E\.?|E\.M\.?)\s+[A-ZÀ-Ú]/;
+
+/** true = órgão/serviço público: sai do feed Serviço urgente (não é lead de venda). */
+export function isPublicEntity(lead: { name?: string | null; n?: string | null; cat?: string | null; category?: string | null; website?: string | null }) {
+  const website = lead.website ?? "";
+  try {
+    if (website && GOV_HOST_RE.test(new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname)) return true;
+  } catch { /* domínio inválido: decide pelos outros sinais */ }
+  const cat = (lead.cat ?? lead.category ?? "").toLowerCase();
+  if (GOV_CATS.has(cat)) return true;
+  const name = (lead.name ?? lead.n ?? "").trim();
+  if (GOV_NAME_RE.test(name)) return true;
+  // Sigla de escola pública ("EE Maria", "EM João") só conta se a categoria for de educação
+  // ou estiver vazia — "EM Transportes" é empresa privada com iniciais no nome.
+  if (PUBLIC_SCHOOL_ABBR_RE.test(name) && (!cat || /school|learning|educa|escola/.test(cat))) return true;
+  return false;
+}
+
 /** Frase curta de venda a partir dos motivos: "não abre direito no celular e está sem HTTPS". */
 export function auditPitch(audit: SiteAudit, max = 2): string {
   if (audit.verdict === "down") return "está fora do ar";
