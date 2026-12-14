@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, MessageCircle, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, ExternalLink, Globe, Loader2, MapPin, MessageCircle, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
 import { getDiscoveryFeed } from "@/lib/discovery.functions";
 import { detectNiche } from "@/lib/business-niche";
 import { isMobilePhone, phoneCallLink, type Lead } from "@/lib/leads";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/servico-urgente")({
 type FeedLead = {
   id: string; name: string; category: string | null; phone: string | null; address: string;
   website: string; shot: string | null;
+  cnpj: string | null; sit: string | null; desde: string | null;
   audit: { score: number | null; verdict: SiteVerdict; reasons: string[]; ms: number | null; checkedAt: string };
 };
 type Feed = {
@@ -170,6 +171,16 @@ function ServicoUrgente() {
                       <span className={`flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold ${seal}`}>
                         <Siren className="size-3" />{VERDICT_LABEL[l.audit.verdict]}
                       </span>
+                      {l.sit === "A" && (
+                        <span title="Situação cadastral na Receita Federal" className="flex shrink-0 items-center gap-1 rounded-sm bg-green-500/15 px-2 py-0.5 text-xs font-semibold text-green-500">
+                          <BadgeCheck className="size-3" />CNPJ ativo{l.desde ? ` desde ${l.desde}` : ""}
+                        </span>
+                      )}
+                      {l.sit === "B" && (
+                        <span title="Situação cadastral na Receita Federal" className="flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                          CNPJ baixado
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs uppercase tracking-wide text-primary">{detectNiche(l.name, null, l.category)}</p>
                     <p className="mt-2 font-display text-3xl font-bold text-foreground">

@@ -46,7 +46,10 @@ const GOV_NAME_RE = new RegExp(
 const PUBLIC_SCHOOL_ABBR_RE = /^(EE|EM|E\.E\.?|E\.M\.?)\s+[A-ZÀ-Ú]/;
 
 /** true = órgão/serviço público: sai do feed Serviço urgente (não é lead de venda). */
-export function isPublicEntity(lead: { name?: string | null; n?: string | null; cat?: string | null; category?: string | null; website?: string | null }) {
+export function isPublicEntity(lead: { name?: string | null; n?: string | null; cat?: string | null; category?: string | null; website?: string | null; nat?: string | null }) {
+  // Natureza jurídica da Receita (Fase 3): 1xxx = Administração Pública. 100% de precisão.
+  if (lead.nat && /^1\d{3}$/.test(lead.nat)) return true;
+  // Sem CNPJ cruzado, a heurística abaixo é a rede de segurança.
   const website = lead.website ?? "";
   try {
     if (website && GOV_HOST_RE.test(new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname)) return true;
