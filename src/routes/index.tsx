@@ -217,10 +217,10 @@ function Login() {
           <div className="flex flex-col gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-foreground/70">Siga o SemSite</span>
             <div className="flex flex-col gap-2">
-              <a href="https://instagram.com/semsite.app" target="_blank" rel="noreferrer" aria-label="Instagram do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
+              <a href="https://www.instagram.com/ggsemsite/" target="_blank" rel="noreferrer" aria-label="Instagram do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
                 <Instagram className="size-4" /> Instagram
               </a>
-              <a href="https://www.tiktok.com/@semsiteapp" target="_blank" rel="noreferrer" aria-label="TikTok do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
+              <a href="https://www.tiktok.com/@ggsemsite" target="_blank" rel="noreferrer" aria-label="TikTok do SemSite" className="flex items-center gap-2 transition-colors hover:text-foreground">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-4" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.4" /></svg> TikTok
               </a>
             </div>
