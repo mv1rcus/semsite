@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as ServicoUrgenteRouteImport } from './routes/servico-urgente'
 import { Route as SuporteRouteImport } from './routes/suporte'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AuthenticatedAnaliseRouteImport } from './routes/_authenticated/analise'
@@ -66,6 +67,11 @@ const PrivacidadeRoute = PrivacidadeRouteImport.update({
 const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   id: '/redefinir-senha',
   path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicoUrgenteRoute = ServicoUrgenteRouteImport.update({
+  id: '/servico-urgente',
+  path: '/servico-urgente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuporteRoute = SuporteRouteImport.update({
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/buscar': typeof BuscarRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/servico-urgente': typeof ServicoUrgenteRoute
   '/suporte': typeof SuporteRoute
   '/termos': typeof TermosRoute
   '/analise': typeof AuthenticatedAnaliseRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByTo {
   '/buscar': typeof BuscarRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/servico-urgente': typeof ServicoUrgenteRoute
   '/suporte': typeof SuporteRoute
   '/termos': typeof TermosRoute
   '/analise': typeof AuthenticatedAnaliseRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/buscar': typeof BuscarRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/servico-urgente': typeof ServicoUrgenteRoute
   '/suporte': typeof SuporteRoute
   '/termos': typeof TermosRoute
   '/_authenticated/analise': typeof AuthenticatedAnaliseRoute
@@ -289,6 +298,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/privacidade'
     | '/redefinir-senha'
+    | '/servico-urgente'
     | '/suporte'
     | '/termos'
     | '/analise'
@@ -319,6 +329,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/privacidade'
     | '/redefinir-senha'
+    | '/servico-urgente'
     | '/suporte'
     | '/termos'
     | '/analise'
@@ -350,6 +361,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/privacidade'
     | '/redefinir-senha'
+    | '/servico-urgente'
     | '/suporte'
     | '/termos'
     | '/_authenticated/analise'
@@ -382,6 +394,7 @@ export interface RootRouteChildren {
   BuscarRoute: typeof BuscarRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  ServicoUrgenteRoute: typeof ServicoUrgenteRoute
   SuporteRoute: typeof SuporteRoute
   TermosRoute: typeof TermosRoute
   DemoIdRoute: typeof DemoIdRoute
@@ -434,6 +447,13 @@ declare module '@tanstack/react-router' {
       path: '/redefinir-senha'
       fullPath: '/redefinir-senha'
       preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/servico-urgente': {
+      id: '/servico-urgente'
+      path: '/servico-urgente'
+      fullPath: '/servico-urgente'
+      preLoaderRoute: typeof ServicoUrgenteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/suporte': {
@@ -646,6 +666,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuscarRoute: BuscarRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  ServicoUrgenteRoute: ServicoUrgenteRoute,
   SuporteRoute: SuporteRoute,
   TermosRoute: TermosRoute,
   DemoIdRoute: DemoIdRoute,

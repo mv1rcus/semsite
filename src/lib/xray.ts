@@ -1,6 +1,7 @@
 import type { Lead } from "./leads";
 import { detectNiche } from "./business-niche";
 import type { SiteCheckStatus } from "./business-xray";
+import { auditPain, auditPitch } from "./site-audit";
 
 export type Script = { pain: string; objections: { q: string; a: string }[]; message: string };
 
@@ -20,18 +21,27 @@ export function buildScript(lead: Lead, city: string, siteStatus: SiteCheckStatu
   const niche = detectNiche(lead.name, lead.category);
   const text = `${lead.category ?? ""} ${lead.name}`;
   const at = (re: RegExp, t: string) => new RegExp(`\\b(?:${re.source})`, "i").test(t);
-  const pain = (sectors.find((s) => at(s.match, niche)) ?? sectors.find((s) => at(s.match, text)))?.pain
-    ?? "Quem procura esse serviço na cidade pesquisa no Google e escolhe quem aparece com página própria. Sem site, esses clientes vão para a concorrência.";
+  const audit = lead.siteAudit && lead.siteAudit.verdict !== "blocked" ? lead.siteAudit : null;
+  const pain = audit
+    ? auditPain(audit)
+    : (sectors.find((s) => at(s.match, niche)) ?? sectors.find((s) => at(s.match, text)))?.pain
+      ?? "Quem procura esse serviço na cidade pesquisa no Google e escolhe quem aparece com página própria. Sem site, esses clientes vão para a concorrência.";
   const good = lead.rating !== null && lead.rating >= 4 && (lead.reviews ?? 0) > 0;
   const where = city ? ` aqui em ${city}` : "";
   const siteLine = siteStatus === "none" ? " Notei que ainda não têm site." : siteStatus === "has" ? "" : " Não encontrei um site de vocês.";
-  return {
-    pain,
-    objections: [
-      { q: "\"Já uso o Instagram\"", a: "Ótimo, o Instagram ajuda! Mas ele só mostra seus posts para quem já te segue. O site aparece no Google para quem ainda não te conhece e está procurando agora. Um completa o outro." },
-      { q: "\"Tá caro / não tenho dinheiro agora\"", a: "Entendo! Pensa assim: basta um ou dois clientes novos vindos do Google para o site se pagar. E depois ele continua trazendo clientes todo mês." },
-      { q: "\"Vou pensar\"", a: "Claro! Só te aviso que consigo entregar em uma semana e estou fechando poucos projetos este mês. Se quiser, já te mostro como ficaria o seu, sem compromisso." },
-    ],
-    message: `Olá, ${lead.name}! Conheci vocês${where}${good ? ` com nota ${lead.rating} — parabéns pelo trabalho!` : "."}${siteLine} ${pain} Faço sites profissionais e entrego em uma semana. Posso te mostrar como ficaria o de vocês?`,
-  };
+  const objections = audit
+    ? [
+        { q: "\"O site atual dá pro gasto\"", a: "Entendo! Mas o teste que eu rodei mostrou que ele " + auditPitch(audit) + ". Cada cliente que entra e desiste é uma venda a menos. Eu refaço só a parte que está afastando cliente, sem você ficar sem site nenhum dia." },
+        { q: "\"Tá caro / não tenho dinheiro agora\"", a: "Entendo! Pensa assim: basta um ou dois clientes novos vindos do Google para o site se pagar. E depois ele continua trazendo clientes todo mês." },
+        { q: "\"Vou pensar\"", a: "Claro! Só te aviso que consigo entregar em uma semana e estou fechando poucos projetos este mês. Se quiser, já te mostro como ficaria o seu, sem compromisso." },
+      ]
+    : [
+        { q: "\"Já uso o Instagram\"", a: "Ótimo, o Instagram ajuda! Mas ele só mostra seus posts para quem já te segue. O site aparece no Google para quem ainda não te conhece e está procurando agora. Um completa o outro." },
+        { q: "\"Tá caro / não tenho dinheiro agora\"", a: "Entendo! Pensa assim: basta um ou dois clientes novos vindos do Google para o site se pagar. E depois ele continua trazendo clientes todo mês." },
+        { q: "\"Vou pensar\"", a: "Claro! Só te aviso que consigo entregar em uma semana e estou fechando poucos projetos este mês. Se quiser, já te mostro como ficaria o seu, sem compromisso." },
+      ];
+  const message = audit
+    ? `Olá, ${lead.name}! Conheci vocês${where}${good ? ` com nota ${lead.rating} — parabéns pelo trabalho!` : "."} Vi que o site de vocês ${auditPitch(audit)}. Eu refaço sites assim: deixo rápido, bonito e funcionando no celular, em até uma semana. Posso te mostrar como ficaria?`
+    : `Olá, ${lead.name}! Conheci vocês${where}${good ? ` com nota ${lead.rating} — parabéns pelo trabalho!` : "."}${siteLine} ${pain} Faço sites profissionais e entrego em uma semana. Posso te mostrar como ficaria o de vocês?`;
+  return { pain, objections, message };
 }

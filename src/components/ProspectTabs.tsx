@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { notificationsSeenAt } from "@/lib/social-unread";
 import { isAdminIdentity } from "@/lib/admin-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, PanelsTopLeft, LayoutGrid, Users, ChartNoAxesCombined, MessageSquareText, Sparkles, LogOut, UserRound, Newspaper, Bell, Send, UserSearch, Zap } from "lucide-react";
+import { Search, Siren, PanelsTopLeft, LayoutGrid, Users, ChartNoAxesCombined, MessageSquareText, Sparkles, LogOut, UserRound, Newspaper, Bell, Send, UserSearch, Zap } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const TABS = [
   { key: "search", to: "/buscar", label: "Buscar clientes", icon: Search },
+  { key: "urgent", to: "/servico-urgente", label: "Serviço urgente", icon: Siren },
   { key: "demos", to: "/demonstracoes", label: "Demonstrações", icon: PanelsTopLeft },
   { key: "vitrine", to: "/vitrine", label: "Vitrine", icon: LayoutGrid },
   { key: "clients", to: "/clientes", label: "Clientes", icon: Users },
@@ -18,7 +19,7 @@ const TABS = [
   { key: "analysis", to: "/analise", label: "Análise", icon: Sparkles },
 ] as const;
 
-export type ProspectTabKey = (typeof TABS)[number]["key"] | "people" | "profile" | "feed" | "notifications" | "dm";
+export type ProspectTabKey = (typeof TABS)[number]["key"] | "people" | "profile" | "feed" | "notifications" | "dm" | "urgent";
 
 export function ProspectTabs({ active }: { active: ProspectTabKey }) {
   const navigate = useNavigate();

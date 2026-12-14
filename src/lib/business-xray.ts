@@ -1,12 +1,15 @@
 import { isMobilePhone, type Lead } from "./leads";
 import { detectNiche } from "./business-niche";
 import { HEAT_LABEL, leadHeat, leadHeatScore, type LeadHeat } from "./lead-priority";
+import { auditPitch, VERDICT_LABEL } from "./site-audit";
 
 export type XrayItem = { label: string; value: string; ok: boolean | null; href?: string };
 export type BusinessXray = {
   heat: LeadHeat; heatLabel: string; reasons: string[];
   presence: XrayItem[]; reputation: { text: string; tone: "forte" | "media" | "fraca" | "sem-dados" };
   niche: string; channel: string; opportunity: string;
+  /** Motivos encontrados pelo teste automático (só em lead do feed "Serviço urgente"). */
+  siteIssues: string[] | null;
 };
 
 function siteRow(s: SiteCheckStatus): Pick<XrayItem, "value" | "ok"> {
@@ -32,8 +35,14 @@ function whatsappUrl(lead: Lead): string | undefined {
 export function buildBusinessXray(lead: Lead, city: string, siteStatus: SiteCheckStatus = "unknown"): BusinessXray {
   const mobile = isMobilePhone(lead);
   const hasPhone = !!(lead.phone || lead.intlPhone);
+  const audit = lead.siteAudit ?? null;
+  const auditRow: XrayItem | null = audit
+    ? audit.verdict === "blocked"
+      ? { label: "Site próprio", value: "Bloqueou o teste automático; confira manualmente", ok: null, href: lead.website ?? undefined }
+      : { label: "Site próprio", value: `Nota ${audit.score}/100 · ${VERDICT_LABEL[audit.verdict]}`, ok: audit.verdict === "ok", href: lead.website ?? undefined }
+    : null;
   const presence: XrayItem[] = [
-    { label: "Site próprio", ...siteRow(siteStatus) },
+    auditRow ?? { label: "Site próprio", ...siteRow(siteStatus) },
     { label: "WhatsApp", value: mobile ? "Abrir conversa" : hasPhone ? "Só telefone fixo" : "Sem telefone", ok: mobile, ...(mobile && whatsappUrl(lead) ? { href: whatsappUrl(lead)! } : {}) },
     { label: "E-mail", value: lead.email ? lead.email : "Não encontrado", ok: !!lead.email, ...(lead.email ? { href: `mailto:${lead.email}` } : {}) },
     { label: "Instagram", value: lead.instagram ? `@${lead.instagram.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "")}` : "Não encontrado", ok: !!lead.instagram, ...(lead.instagram ? { href: profileUrl(lead.instagram, "https://instagram.com/") } : {}) },
@@ -53,12 +62,18 @@ export function buildBusinessXray(lead: Lead, city: string, siteStatus: SiteChec
   const { reasons } = leadHeatScore(lead);
   const where = city ? ` em ${city}` : "";
   const name = `${lead.name}${niche ? ` (${niche})` : ""}`;
-  const opportunity = siteStatus === "none"
-    ? `${name} não tem site${where}, conferido por você. Quem procura no Google não acha e acaba no concorrente.`
-    : siteStatus === "has"
-      ? `Você achou um site de ${name}${where}. Não ofereça um site novo.`
-      : `${name} não tem site nos dados da busca${where}. Isso não prova que não exista: confira antes de abordar. Se não houver, quem procura no Google não acha e acaba no concorrente.`;
-  return { heat, heatLabel: HEAT_LABEL[heat], reasons, presence, reputation, niche, channel, opportunity };
+  const opportunity = audit
+    ? audit.verdict === "blocked"
+      ? `${name} tem site${where}, mas ele bloqueou o teste automático (comum com proteção anti-robô). Abra o site e confira manualmente antes de oferecer.`
+      : audit.verdict === "ok"
+        ? `O site de ${name}${where} passou no teste (nota ${audit.score}/100). Não é o melhor alvo: foque nos piores.`
+        : `O site de ${name}${where} ${auditPitch(audit)} (nota ${audit.score}/100). Cliente entra e desiste: você refaz e mostra a diferença.`
+    : siteStatus === "none"
+      ? `${name} não tem site${where}, conferido por você. Quem procura no Google não acha e acaba no concorrente.`
+      : siteStatus === "has"
+        ? `Você achou um site de ${name}${where}. Não ofereça um site novo.`
+        : `${name} não tem site nos dados da busca${where}. Isso não prova que não exista: confira antes de abordar. Se não houver, quem procura no Google não acha e acaba no concorrente.`;
+  return { heat, heatLabel: HEAT_LABEL[heat], reasons, presence, reputation, niche, channel, opportunity, siteIssues: audit && audit.verdict !== "blocked" ? audit.reasons : null };
 }
 
 export type SiteCheckStatus = "unknown" | "none" | "has";
