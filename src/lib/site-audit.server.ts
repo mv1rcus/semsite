@@ -89,7 +89,8 @@ export async function discoveryFeed(exclude: string[]) {
   let candidates = Object.entries(manifest.cities).filter(([id, c]) => c.down + c.bad >= MIN_BAD_LEADS && !seen.has(id));
   if (!candidates.length) candidates = Object.entries(manifest.cities).filter(([, c]) => c.down + c.bad >= MIN_BAD_LEADS);
   if (!candidates.length) return { ready: false as const, totals: manifest.totals, generatedAt: manifest.generatedAt };
-  const weight = (c: AuditManifest['cities'][string]) => c.down * 2 + c.bad;
+  // Peso maior para cidade com muito site ruim (negócio vivo), não só fora do ar.
+  const weight = (c: AuditManifest['cities'][string]) => c.bad * 2 + c.down;
   const totalWeight = candidates.reduce((sum, [, c]) => sum + weight(c), 0);
   let pick = Math.random() * totalWeight;
   let chosen = candidates[0]!;
@@ -100,16 +101,11 @@ export async function discoveryFeed(exclude: string[]) {
   const [id, info] = chosen;
   const city = await getAuditCity(id);
   const base = AUDIT_BASE();
-  // Intercala fora do ar e ruins: sem isso uma cidade com muitos sites mortos
-  // encheria o feed só com nota 0 e os prints (sites ruins no ar) nunca apareceriam.
+  // Site ruim (negócio vivo) vem primeiro: quem tá fora do ar pode ser empresa
+  // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.
   const down = city.leads.filter((l) => l.verdict === 'down' && l.score !== null);
   const bad = city.leads.filter((l) => l.verdict === 'bad' && l.score !== null);
-  const mixed: typeof down = [];
-  for (let i = 0; mixed.length < FEED_SIZE && (i < down.length || i < bad.length); i++) {
-    if (i < down.length) mixed.push(down[i]!);
-    if (mixed.length < FEED_SIZE && i < bad.length) mixed.push(bad[i]!);
-  }
-  const leads = mixed
+  const leads = [...bad, ...down].slice(0, FEED_SIZE)
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
       website: l.website,
