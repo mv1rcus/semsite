@@ -171,7 +171,7 @@ function ServicoUrgente() {
                         <Siren className="size-3" />{VERDICT_LABEL[l.audit.verdict]}
                       </span>
                     </div>
-                    <p className="text-xs uppercase tracking-wide text-primary">{detectNiche(l.name, l.category, undefined)}</p>
+                    <p className="text-xs uppercase tracking-wide text-primary">{detectNiche(l.name, null, l.category)}</p>
                     <p className="mt-2 font-display text-3xl font-bold text-foreground">
                       {l.audit.score}<span className="text-base font-normal text-muted-foreground">/100</span>
                     </p>
