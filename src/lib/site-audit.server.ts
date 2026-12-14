@@ -19,7 +19,8 @@ const cityFileSchema = z.object({
   leads: z.array(z.object({
     id: z.string(), n: z.string(), cat: z.string().nullable(),
     phone: z.string().nullable(), address: z.string(), website: z.string(),
-    cnpj: z.string().nullable().optional(),
+    cnpj: z.string().nullable().optional(), sit: z.string().nullable().optional(),
+    nat: z.string().nullable().optional(), desde: z.string().nullable().optional(),
   }).extend({
     score: auditSchema.shape.score, verdict: auditSchema.shape.verdict,
     reasons: auditSchema.shape.reasons, ms: auditSchema.shape.ms, shot: auditSchema.shape.shot,
@@ -115,10 +116,14 @@ export async function discoveryFeed(exclude: string[]) {
   const business = city.leads.filter((l) => !isPublicEntity(l));
   const down = business.filter((l) => l.verdict === 'down' && l.score !== null);
   const bad = business.filter((l) => l.verdict === 'bad' && l.score !== null);
-  const leads = [...bad, ...down].slice(0, FEED_SIZE)
+  // CNPJ BAIXADO = provável empresa fechada: vai pro fim da fila (Fase 3).
+  const badAtivas = bad.filter((l) => l.sit !== 'B');
+  const badBaixadas = bad.filter((l) => l.sit === 'B');
+  const leads = [...badAtivas, ...badBaixadas, ...down].slice(0, FEED_SIZE)
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
       website: l.website,
+      cnpj: l.cnpj ?? null, sit: l.sit ?? null, desde: l.desde ?? null,
       shot: l.shot ? `${base}${l.shot}` : null,
       audit: { score: l.score, verdict: l.verdict, reasons: l.reasons, ms: l.ms, checkedAt: city.checkedAt },
     }));
