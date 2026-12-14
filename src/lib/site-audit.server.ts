@@ -100,9 +100,16 @@ export async function discoveryFeed(exclude: string[]) {
   const [id, info] = chosen;
   const city = await getAuditCity(id);
   const base = AUDIT_BASE();
-  const leads = city.leads
-    .filter((l) => (l.verdict === 'down' || l.verdict === 'bad') && l.score !== null)
-    .slice(0, FEED_SIZE)
+  // Intercala fora do ar e ruins: sem isso uma cidade com muitos sites mortos
+  // encheria o feed só com nota 0 e os prints (sites ruins no ar) nunca apareceriam.
+  const down = city.leads.filter((l) => l.verdict === 'down' && l.score !== null);
+  const bad = city.leads.filter((l) => l.verdict === 'bad' && l.score !== null);
+  const mixed: typeof down = [];
+  for (let i = 0; mixed.length < FEED_SIZE && (i < down.length || i < bad.length); i++) {
+    if (i < down.length) mixed.push(down[i]!);
+    if (mixed.length < FEED_SIZE && i < bad.length) mixed.push(bad[i]!);
+  }
+  const leads = mixed
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
       website: l.website,
