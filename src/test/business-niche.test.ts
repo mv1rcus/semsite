@@ -65,3 +65,20 @@ describe("açaiteria e sorveteria separadas", () => {
     expect(matchesSearch("Açaí do Zé", null, "sorveteria")).toBe(false);
   });
 });
+
+describe("categoria estruturada da base Overture (feed Serviço urgente)", () => {
+  it("traduz a categoria crua quando o nome não diz o ramo", () => {
+    expect(detectNiche("IEQ Vila Nova", null, "christian_place_of_worship")).toBe("Igreja");
+    expect(detectNiche("Provetá Ilha Grande", null, "hotel")).toBe("Hotel");
+    expect(detectNiche("Cia do Sorriso", null, "dental_clinic")).toBe("Dentista");
+    expect(detectNiche("Desafio Jovem Peniel", null, "place_of_learning")).toBe("Escola");
+    expect(detectNiche("Ana Helena Matsumoto Imoveis", null, "real_estate_service")).toBe("Imobiliária");
+  });
+  it("o nome continua vencendo quando diz o ramo", () => {
+    expect(detectNiche("Pizzaria do Bairro", null, "hotel")).toBe("Pizzaria");
+    expect(detectNiche("Restaurante Flutuante do Bacana", null, "restaurant")).toBe("Restaurante");
+  });
+  it("categoria desconhecida cai no rótulo genérico, nunca no texto cru em inglês", () => {
+    expect(detectNiche("XPTO", null, "something_unmapped")).toBe("Serviços locais");
+  });
+});

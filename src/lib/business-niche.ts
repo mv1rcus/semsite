@@ -36,6 +36,39 @@ const NICHE_WEAK: [RegExp, string][] = [
   [/idioma|ingles|english/, "Escola de idiomas"], [/escola\b|cursos?\b|reforco/, "Escola e cursos"], [/flores\b(?! da cunha)/, "Floricultura"],
 ];
 const GENERIC = /^(servi[cç]os?( locais)?|consultoria|empresa|loja|com[eé]rcio|neg[oó]cio|ponto de interesse|estabelecimento)?$/i;
+// Categorias estruturadas da base Overture (basic_category) traduzidas para o rótulo do card.
+// Chave: valor cru da base, normalizado (sem acento, minúsculo).
+const OVERTURE_CATEGORY_LABELS: Record<string, string> = {
+  restaurant: "Restaurante", casual_eatery: "Lanchonete", fast_food: "Lanchonete",
+  food_and_beverage_store: "Loja de alimentos", fashion_and_apparel_store: "Loja de roupas",
+  shoe_store: "Loja de calçados", jewelry_store: "Joalheria", furniture_store: "Loja de móveis",
+  hardware_home_and_garden_store: "Material de construção", home_goods_store: "Utilidades para casa",
+  hotel: "Hotel", lodging: "Hospedagem", hostel: "Hostel", motel: "Motel",
+  christian_place_of_worship: "Igreja", place_of_worship: "Igreja", place_of_learning: "Escola",
+  school: "Escola", college_university: "Faculdade", specialty_school: "Curso profissionalizante",
+  driving_school: "Auto escola", language_school: "Escola de idiomas", daycare: "Creche",
+  real_estate_service: "Imobiliária", real_estate_agency: "Imobiliária",
+  personal_or_beauty_service: "Salão de beleza", personal_care_and_beauty_store: "Cosméticos e beleza",
+  barber_shop: "Barbearia", hair_salon: "Salão de beleza", nail_salon: "Manicure", spa: "Spa",
+  dental_clinic: "Dentista", medical_clinic: "Clínica médica", doctor: "Médico", hospital: "Hospital",
+  pharmacy_and_drug_store: "Farmácia", diagnostics_imaging_or_lab_service: "Laboratório",
+  optician: "Ótica", veterinarian: "Veterinário", pet_store: "Pet shop", pet_grooming: "Banho e tosa",
+  auto_dealer: "Concessionária", motorcycle_dealer: "Loja de motos", automotive_service: "Oficina mecânica",
+  car_wash: "Lava jato", gas_station: "Posto de gasolina", vehicle_parts_store: "Autopeças",
+  tire_shop: "Borracharia", auto_repair: "Oficina mecânica",
+  financial_service: "Serviços financeiros", bank_or_credit_union: "Banco", insurance_agency: "Corretora de seguros",
+  accounting_service: "Contabilidade", attorney_or_law_firm: "Advocacia",
+  professional_service: "Serviços profissionais", corporate_or_business_office: "Escritório",
+  travel_service: "Agência de viagens", technical_service: "Assistência técnica",
+  electronics_store: "Loja de eletrônicos", home_service: "Serviços para casa",
+  manufacturer: "Fábrica", supplier_or_distributor: "Distribuidora", wholesaler: "Atacadista",
+  shopping: "Loja", department_store: "Loja de departamentos", supermarket: "Supermercado",
+  grocery_store: "Mercado", convenience_store: "Conveniência", bakery: "Padaria",
+  butcher_shop: "Açougue", florist: "Floricultura", gym: "Academia", fitness_center: "Academia",
+  event_or_party_service: "Eventos e festas", social_or_community_service: "Serviço comunitário",
+  government_office: "Órgão público", cemetery: "Cemitério", funeral_home: "Funerária",
+  print_shop: "Gráfica", photography_service: "Fotógrafo", laundry_service: "Lavanderia",
+};
 // Cada termo só casa no começo de uma palavra ("unha" não casa em "Cunha"). Termo forte vence fraco; entre termos do
 // mesmo grupo vale o último do nome ("Oficina do Lanche" é lanche); empate de posição segue a ordem da lista.
 const start = (list: [RegExp, string][]) => list.map(([re, label]) => [new RegExp(`\\b(?:${re.source})`), label] as [RegExp, string]);
@@ -51,6 +84,9 @@ const last = (n: string, list: [RegExp, string][]) => {
 };
 const find = (t: string) => {
   const n = norm(t);
+  // Categoria estruturada da base (basic_category) vence o palpite por palavras.
+  const exact = OVERTURE_CATEGORY_LABELS[n.trim().replace(/[\s-]+/g, "_")];
+  if (exact) return exact;
   const r = last(n, STRONG) ?? last(n, WEAK);
   // Vende os dois: o nome cita açaí e sorvete.
   return (r === "Açaiteria" || r === "Sorveteria") && /\bacai/.test(n) && /\b(?:sorvet|gelat)/.test(n) ? "Açaiteria e sorveteria" : r;
