@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditPain, auditPitch, VERDICT_LABEL, type SiteAudit } from "@/lib/site-audit";
+import { auditPain, auditPitch, isPublicEntity, VERDICT_LABEL, type SiteAudit } from "@/lib/site-audit";
 import { buildScript } from "@/lib/xray";
 import { buildBusinessXray } from "@/lib/business-xray";
 import type { Lead } from "@/lib/leads";
@@ -77,5 +77,31 @@ describe("auditPain", () => {
   });
   it("rótulos do selo cobrem os quatro vereditos", () => {
     expect(Object.keys(VERDICT_LABEL).sort()).toEqual(["bad", "blocked", "down", "ok"]);
+  });
+});
+
+describe("filtro de órgãos públicos (governo não é lead)", () => {
+  it("domínio do governo sai", () => {
+    expect(isPublicEntity({ name: "Prefeitura de Varginha", website: "https://www.varginha.mg.gov.br/" })).toBe(true);
+    expect(isPublicEntity({ name: "Câmara", website: "https://camara.leg.br/" })).toBe(true);
+  });
+  it("escola e saúde públicas saem pelo nome", () => {
+    expect(isPublicEntity({ name: "EE Coração De Jesus", cat: "place_of_learning", website: "http://eecoracaodejesus.com.br/" })).toBe(true);
+    expect(isPublicEntity({ name: "Escola Municipal Matheus Tavares", website: "http://emmatheustavares.placeweb.site/" })).toBe(true);
+    expect(isPublicEntity({ name: "UPA 24h Centro", website: "http://upa.gov.br/" })).toBe(true);
+    expect(isPublicEntity({ name: "Hospital Municipal São Lucas", website: "http://hml.com.br/" })).toBe(true);
+    expect(isPublicEntity({ name: "Universidade Federal de Juiz de Fora", website: "https://ufjf.br/" })).toBe(true);
+  });
+  it("categoria de governo da base sai", () => {
+    expect(isPublicEntity({ name: "Posto Ipiranga", cat: "government_office", website: "http://x.com/" })).toBe(true);
+  });
+  it("negócio privado fica", () => {
+    expect(isPublicEntity({ name: "Colégio Master", website: "http://www.colegiomastervga.com.br/" })).toBe(false);
+    expect(isPublicEntity({ name: "UNIASSELVI", cat: "college_university", website: "https://uniasselvi.com.br/" })).toBe(false);
+    expect(isPublicEntity({ name: "Hospital São Lucas (privado)", website: "http://hsl.com.br/" })).toBe(false);
+    expect(isPublicEntity({ name: "Igreja Beata Nhá Chica", website: "http://ibnc.com.br/" })).toBe(false);
+    expect(isPublicEntity({ name: "Escola de Inglês do Zé", website: "http://zeingles.com.br/" })).toBe(false);
+    expect(isPublicEntity({ name: "Em Casa Decorações", website: "http://emcasa.com.br/" })).toBe(false);
+    expect(isPublicEntity({ name: "EM Transportes e Logística", cat: "professional_service", website: "http://emtransportes.com.br/" })).toBe(false);
   });
 });

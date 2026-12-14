@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
+import { isPublicEntity } from './site-audit';
 
 // Feed "Serviço urgente": lê a varredura semanal publicada pelo robô na branch
 // `audit` do repositório de dados abertos. Só arquivos estáticos, sem banco nem API nova.
@@ -98,13 +99,22 @@ export async function discoveryFeed(exclude: string[]) {
     pick -= weight(entry[1]);
     if (pick <= 0) { chosen = entry; break; }
   }
-  const [id, info] = chosen;
-  const city = await getAuditCity(id);
+  let [id, info] = chosen;
+  let city = await getAuditCity(id);
+  // Cidade dominada por órgãos públicos pode ficar sem leads depois do filtro: tenta a próxima.
+  for (let attempt = 0; attempt < 3 && city.leads.filter((l) => !isPublicEntity(l) && (l.verdict === 'down' || l.verdict === 'bad')).length < MIN_BAD_LEADS; attempt++) {
+    const rest = candidates.filter(([other]) => other !== id);
+    if (!rest.length) break;
+    [id, info] = rest[Math.floor(Math.random() * rest.length)]!;
+    city = await getAuditCity(id);
+  }
   const base = AUDIT_BASE();
   // Site ruim (negócio vivo) vem primeiro: quem tá fora do ar pode ser empresa
   // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.
-  const down = city.leads.filter((l) => l.verdict === 'down' && l.score !== null);
-  const bad = city.leads.filter((l) => l.verdict === 'bad' && l.score !== null);
+  // Órgão público não é lead (governo não compra site): sai do feed.
+  const business = city.leads.filter((l) => !isPublicEntity(l));
+  const down = business.filter((l) => l.verdict === 'down' && l.score !== null);
+  const bad = business.filter((l) => l.verdict === 'bad' && l.score !== null);
   const leads = [...bad, ...down].slice(0, FEED_SIZE)
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
