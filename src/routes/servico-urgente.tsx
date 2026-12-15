@@ -24,19 +24,15 @@ export const Route = createFileRoute("/servico-urgente")({
   component: ServicoUrgente,
 });
 
-type FeedLead = {
-  id: string; name: string; category: string | null; phone: string | null; address: string;
-  website: string; shot: string | null;
-  audit: { score: number | null; verdict: SiteVerdict; reasons: string[]; ms: number | null; checkedAt: string };
-};
-type Feed = {
-  city: { id: string; name: string; uf: string };
-  checkedAt: string;
-  generatedAt: string | null;
-  totals: { sites: number; down: number; bad: number; ok: number; blocked: number };
-  citiesCovered: number;
-  leads: FeedLead[];
-};
+type Feed = Extract<Awaited<ReturnType<typeof getDiscoveryFeed>>, { ready: true }>;
+type FeedLead = Feed['leads'][number];
+
+type FeedMode = "all" | "weekly";
+type EmptyState = "not-ready" | "awaiting-comparison" | "weekly-empty";
+const dateLabel = (value: string) => new Date(value).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+function comparisonLabel(before?: string, after?: string | null) {
+  return before && after ? `Varreduras de ${dateLabel(before)} e ${dateLabel(after)}.` : null;
+}
 
 function toLead(l: FeedLead): Lead {
   return {
@@ -68,30 +64,44 @@ function ShotImage({ src, name }: { src: string | null; name: string }) {
 function ServicoUrgente() {
   const fetchFeed = useServerFn(getDiscoveryFeed);
   const [feed, setFeed] = useState<Feed | null>(null);
-  const [notReady, setNotReady] = useState(false);
+  const [mode, setMode] = useState<FeedMode>("all");
+  const [empty, setEmpty] = useState<{ status: EmptyState; period: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [seen, setSeen] = useState<string[]>([]);
+  const [seen, setSeen] = useState<Record<FeedMode, string[]>>({ all: [], weekly: [] });
   const [xrayLead, setXrayLead] = useState<Lead | null>(null);
   const [bizXrayLead, setBizXrayLead] = useState<Lead | null>(null);
 
   const load = useCallback(async (exclude: string[] = []) => {
     setLoading(true);
     setError(null);
+    setFeed(null);
+    setEmpty(null);
     try {
-      const r = await fetchFeed({ data: { exclude } });
-      if (!r.ready) { setNotReady(true); setFeed(null); return; }
-      setNotReady(false);
-      setFeed(r as Feed);
-      setSeen((s) => [...s.filter((id) => id !== r.city.id), r.city.id].slice(-30));
+      const r = await fetchFeed({ data: { exclude, mode } });
+      if (!r.ready) {
+        setEmpty({ status: r.status, period: comparisonLabel(r.previousGeneratedAt, r.generatedAt) });
+        return;
+      }
+      setFeed(r);
+      setSeen((s) => ({ ...s, [mode]: [...s[mode].filter((id) => id !== r.city.id), r.city.id].slice(-30) }));
     } catch {
       setError("Não foi possível carregar a varredura agora. Tente novamente em instantes.");
     } finally {
       setLoading(false);
     }
-  }, [fetchFeed]);
+  }, [fetchFeed, mode]);
 
   useEffect(() => { void load(); }, [load]);
+
+  function switchMode(next: FeedMode) {
+    if (next === mode) return;
+    setLoading(true);
+    setFeed(null);
+    setEmpty(null);
+    setError(null);
+    setMode(next);
+  }
 
   return (
     <main className="search-page relative min-h-screen px-4 pb-20 pt-3 sm:px-8">
@@ -106,6 +116,12 @@ function ServicoUrgente() {
             <p className="mt-3 text-sm text-muted-foreground sm:text-base">O robô testou os sites dos negócios e separou os piores pra você refazer. Uma cidade por vez, do pior pro melhor.</p>
           </div>
         </div>
+
+        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtrar oportunidades">
+          <Button size="sm" variant={mode === "all" ? "default" : "outline"} aria-pressed={mode === "all"} disabled={loading} onClick={() => switchMode("all")}>Todos os problemas</Button>
+          <Button size="sm" variant={mode === "weekly" ? "default" : "outline"} aria-pressed={mode === "weekly"} disabled={loading} onClick={() => switchMode("weekly")}>Novos nesta semana</Button>
+        </div>
+        {mode === "weekly" && <p className="mt-2 text-xs text-muted-foreground">Sites que estavam OK e apresentaram um problema na última varredura.</p>}
 
         {feed && (
           <div className="mt-6 grid grid-cols-3 divide-x border-y py-5 sm:max-w-xl">
@@ -125,22 +141,30 @@ function ServicoUrgente() {
         {error && (
           <div role="alert" className="mt-6 flex flex-col gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex gap-2 text-sm text-destructive"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{error}</p>
-            <Button size="sm" variant="outline" disabled={loading} onClick={() => load(seen)}><RefreshCw className="size-4" />Tentar novamente</Button>
+            <Button size="sm" variant="outline" disabled={loading} onClick={() => load(seen[mode])}><RefreshCw className="size-4" />Tentar novamente</Button>
           </div>
         )}
 
         {loading && (
           <div aria-live="polite" className="mt-8">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Carregando os piores sites da varredura…</p>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Carregando a varredura…</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="glass h-72 animate-pulse rounded-lg" />)}</div>
           </div>
         )}
 
-        {notReady && !loading && !error && (
-          <div className="glass mt-8 rounded-lg p-6 text-center">
-            <Siren className="mx-auto size-8 text-muted-foreground" />
-            <p className="mt-3 font-semibold">A varredura ainda não cobriu cidades suficientes.</p>
-            <p className="mt-1 text-sm text-muted-foreground">O robô roda toda semana e vai completando o mapa. Volte em breve.</p>
+        {empty && !loading && !error && (
+          <div className="glass mt-5 rounded-lg p-6 text-center" role="status">
+            <Siren className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+            {empty.status === "awaiting-comparison" ? <>
+              <p className="mt-3 font-semibold">Aguardando comparação</p>
+              <p className="mt-1 text-sm text-muted-foreground">Precisamos de duas varreduras completas e comparáveis para mostrar o que mudou.</p>
+            </> : empty.status === "weekly-empty" ? <>
+              <p className="mt-3 font-semibold">Sem novas oportunidades nesta semana</p>
+              <p className="mt-1 text-sm text-muted-foreground">Não encontramos novos problemas entre os sites comparáveis. {empty.period}</p>
+            </> : <>
+              <p className="mt-3 font-semibold">A varredura ainda não cobriu cidades suficientes.</p>
+              <p className="mt-1 text-sm text-muted-foreground">O robô roda toda semana e vai completando o mapa. Volte em breve.</p>
+            </>}
           </div>
         )}
 
@@ -148,14 +172,18 @@ function ServicoUrgente() {
           <>
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                <span className="font-bold text-primary">{feed.leads.length}</span> piores sites em <span className="font-semibold text-foreground">{feed.city.name}, {feed.city.uf}</span>
-                {" · "}testados em {new Date(feed.checkedAt).toLocaleDateString("pt-BR")}
+                {mode === "weekly" ? <>
+                  {feed.leads.length === 0 ? "Sem oportunidades exibíveis" : feed.leads.length === 1 ? "1 nova oportunidade" : `${feed.leads.length} novas oportunidades`} em{" "}
+                </> : <><span className="font-bold text-primary">{feed.leads.length}</span> piores sites em{" "}</>}
+                <span className="font-semibold text-foreground">{feed.city.name}, {feed.city.uf}</span>
+                {mode === "all" && ` · testados em ${dateLabel(feed.checkedAt)}`}
               </p>
-              <Button variant="secondary" size="sm" disabled={loading} onClick={() => load(seen)}>
+              <Button variant="secondary" size="sm" disabled={loading} onClick={() => load(seen[mode])}>
                 <RefreshCw className="size-4" />Outra cidade
               </Button>
             </div>
 
+            {mode === "weekly" && <p className="mt-2 text-xs text-muted-foreground">{comparisonLabel(feed.previousGeneratedAt, feed.generatedAt)}</p>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {feed.leads.map((l) => {
                 const lead = toLead(l);
@@ -168,10 +196,10 @@ function ServicoUrgente() {
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="min-w-0 break-words text-lg font-bold">{l.name}</h3>
                       <span className={`flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold ${seal}`}>
-                        <Siren className="size-3" />{VERDICT_LABEL[l.audit.verdict]}
+                        <Siren className="size-3" />{l.weeklyEvidence === "http-404" || l.weeklyEvidence === "http-410" ? "Página indisponível" : VERDICT_LABEL[l.audit.verdict]}
                       </span>
                     </div>
-                    <p className="text-xs uppercase tracking-wide text-primary">{detectNiche(l.name, null, l.category)}</p>
+                    <p className="text-xs uppercase tracking-wide text-primary">{detectNiche(l.name, null, l.category ?? undefined)}</p>
                     <p className="mt-2 font-display text-3xl font-bold text-foreground">
                       {l.audit.score}<span className="text-base font-normal text-muted-foreground">/100</span>
                     </p>

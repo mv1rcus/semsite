@@ -14,12 +14,17 @@ const auditSchema = z.object({
   ms: z.number().nullable(),
   shot: z.string().regex(/^shots\/[\w/.-]+$/).nullable().optional(),
 });
+const runIdSchema = z.string().regex(/^\d+$/);
+const dateSchema = z.iso.datetime();
 const cityFileSchema = z.object({
   id: z.string(), name: z.string(), uf: z.string(), checkedAt: z.string(),
+  auditRunId: runIdSchema.optional(),
   leads: z.array(z.object({
     id: z.string(), n: z.string(), cat: z.string().nullable(),
     phone: z.string().nullable(), address: z.string(), website: z.string(),
     cnpj: z.string().nullable().optional(),
+    newThisWeek: z.literal(true).optional(),
+    weeklyEvidence: z.enum(['http-404', 'http-410', 'tls-certificate', 'structural-quality']).optional(),
   }).extend({
     score: auditSchema.shape.score, verdict: auditSchema.shape.verdict,
     reasons: auditSchema.shape.reasons, ms: auditSchema.shape.ms, shot: auditSchema.shape.shot,
@@ -27,11 +32,17 @@ const cityFileSchema = z.object({
 });
 const manifestSchema = z.object({
   release: z.string(), generatedAt: z.string().nullable(),
+  auditRunId: runIdSchema.optional(),
+  weeklyFormat: z.literal(1).optional(),
+  expectedCities: z.number().int().positive().optional(),
+  weeklyComparison: z.object({
+    previousRunId: runIdSchema, previousGeneratedAt: dateSchema, comparedSites: z.number().int().positive(),
+  }).nullish(),
   totals: z.object({ sites: z.number(), down: z.number(), bad: z.number(), ok: z.number(), blocked: z.number() }),
   cities: z.record(z.string(), z.object({
     name: z.string(), uf: z.string(), sites: z.number(),
     down: z.number(), bad: z.number(), ok: z.number(), blocked: z.number(),
-    worst: z.number().nullable(),
+    worst: z.number().nullable(), newThisWeek: z.number().int().nonnegative().optional(),
   })),
 });
 
@@ -40,6 +51,7 @@ const MAX_DECODED = 64 * 1024 * 1024;
 const TTL = 30 * 60 * 1000;
 const cache = new Map<string, { value: unknown; expires: number }>();
 const pending = new Map<string, Promise<unknown>>();
+let nextSweep = 0;
 
 async function bytes(url: string, max: number) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
@@ -51,6 +63,11 @@ async function bytes(url: string, max: number) {
 }
 
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  if (now >= nextSweep) {
+    for (const [k, entry] of cache) if (entry.expires <= now) cache.delete(k);
+    nextSweep = now + TTL;
+  }
   const hit = cache.get(key) as { value: T; expires: number } | undefined;
   if (hit && hit.expires > Date.now()) return hit.value;
   if (pending.has(key)) return pending.get(key) as Promise<T>;
@@ -70,13 +87,18 @@ export function getAuditManifest(): Promise<AuditManifest> {
   return cached('manifest', async () => manifestSchema.parse(JSON.parse((await bytes(`${AUDIT_BASE()}manifest.json`, 4 * 1024 * 1024)).toString('utf8'))));
 }
 
-export function getAuditCity(id: string): Promise<AuditCity> {
+export function getAuditCity(id: string, auditRunId?: string): Promise<AuditCity> {
   if (!/^\d{7}$/.test(id)) throw new Error('Cidade da varredura inválida.');
-  return cached(`city:${id}`, async () => {
+  return cached(`city:${id}:${auditRunId ?? "legacy"}`, async () => {
     const raw = await bytes(`${AUDIT_BASE()}cities/${id}.json.gz`, MAX_COMPRESSED);
     const decoded = raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw, { maxOutputLength: MAX_DECODED }) : raw;
     if (decoded.length > MAX_DECODED) throw new Error('Arquivo da varredura acima do limite seguro.');
-    return cityFileSchema.parse(JSON.parse(decoded.toString('utf8')));
+    const city = cityFileSchema.parse(JSON.parse(decoded.toString('utf8')));
+    // A CDN can serve different generations of the branch briefly after a publish.
+    if (city.id !== id || (auditRunId && city.auditRunId !== auditRunId)) {
+      throw new Error('A varredura está sendo atualizada. Tente novamente em instantes.');
+    }
+    return city;
   });
 }
 
@@ -84,14 +106,32 @@ const MIN_BAD_LEADS = 3;
 const FEED_SIZE = 20;
 
 /** Escolhe uma cidade aleatória com peso nos piores quadros e devolve os piores sites dela. */
-export async function discoveryFeed(exclude: string[]) {
+export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 'all') {
   const manifest = await getAuditManifest();
+  const versionedRunId = manifest.weeklyFormat === 1 ? manifest.auditRunId : undefined;
+  const weekly = mode === 'weekly';
+  const comparison = manifest.weeklyComparison;
+  const generatedAt = Date.parse(manifest.generatedAt ?? '');
+  const age = Date.now() - generatedAt;
+  const stats = { totals: manifest.totals, generatedAt: manifest.generatedAt };
+  const inventory = Object.entries(manifest.cities);
+  if (weekly && (!versionedRunId || !comparison || comparison.previousRunId === versionedRunId
+    || manifest.expectedCities !== inventory.length || inventory.some(([, c]) => c.newThisWeek === undefined)
+    || !(Date.parse(comparison.previousGeneratedAt) < generatedAt) || !(age >= 0 && age < 7 * 86400000))) {
+    return { ready: false as const, status: 'awaiting-comparison' as const, ...stats };
+  }
+  const eligible = inventory.filter(([, c]) => weekly
+    ? (c.newThisWeek ?? 0) > 0
+    : c.down + c.bad >= MIN_BAD_LEADS);
   const seen = new Set(exclude);
-  let candidates = Object.entries(manifest.cities).filter(([id, c]) => c.down + c.bad >= MIN_BAD_LEADS && !seen.has(id));
-  if (!candidates.length) candidates = Object.entries(manifest.cities).filter(([, c]) => c.down + c.bad >= MIN_BAD_LEADS);
-  if (!candidates.length) return { ready: false as const, totals: manifest.totals, generatedAt: manifest.generatedAt };
+  let candidates = eligible.filter(([id]) => !seen.has(id));
+  if (!candidates.length) candidates = eligible;
+  if (!candidates.length) return {
+    ready: false as const, status: weekly ? 'weekly-empty' as const : 'not-ready' as const,
+    previousGeneratedAt: weekly ? comparison?.previousGeneratedAt : undefined, ...stats,
+  };
   // Peso maior para cidade com muito site ruim (negócio vivo), não só fora do ar.
-  const weight = (c: AuditManifest['cities'][string]) => c.bad * 2 + c.down;
+  const weight = (c: AuditManifest['cities'][string]) => weekly ? (c.newThisWeek ?? 0) : c.bad * 2 + c.down;
   const totalWeight = candidates.reduce((sum, [, c]) => sum + weight(c), 0);
   let pick = Math.random() * totalWeight;
   let chosen = candidates[0]!;
@@ -99,26 +139,34 @@ export async function discoveryFeed(exclude: string[]) {
     pick -= weight(entry[1]);
     if (pick <= 0) { chosen = entry; break; }
   }
-  let [id, info] = chosen;
-  let city = await getAuditCity(id);
+  let [id] = chosen;
+  let city = await getAuditCity(id, versionedRunId);
+  const selectable = (l: AuditCity['leads'][number]) => !isPublicEntity(l)
+    && (l.verdict === 'down' || l.verdict === 'bad')
+    && (!weekly || (l.newThisWeek === true && (l.verdict === 'down'
+      ? l.weeklyEvidence === 'http-404' || l.weeklyEvidence === 'http-410'
+      : l.weeklyEvidence === 'tls-certificate' || l.weeklyEvidence === 'structural-quality')));
+  const attempted = new Set([id]);
   // Cidade dominada por órgãos públicos pode ficar sem leads depois do filtro: tenta a próxima.
-  for (let attempt = 0; attempt < 3 && city.leads.filter((l) => !isPublicEntity(l) && (l.verdict === 'down' || l.verdict === 'bad')).length < MIN_BAD_LEADS; attempt++) {
-    const rest = candidates.filter(([other]) => other !== id);
+  for (let attempt = 0; attempt < 3 && city.leads.filter(selectable).length < (weekly ? 1 : MIN_BAD_LEADS); attempt++) {
+    const rest = candidates.filter(([other]) => !attempted.has(other));
     if (!rest.length) break;
-    [id, info] = rest[Math.floor(Math.random() * rest.length)]!;
-    city = await getAuditCity(id);
+    [id] = rest[Math.floor(Math.random() * rest.length)]!;
+    attempted.add(id);
+    city = await getAuditCity(id, versionedRunId);
   }
   const base = AUDIT_BASE();
   // Site ruim (negócio vivo) vem primeiro: quem tá fora do ar pode ser empresa
   // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.
   // Órgão público não é lead (governo não compra site): sai do feed.
-  const business = city.leads.filter((l) => !isPublicEntity(l));
+  const business = city.leads.filter(selectable);
   const down = business.filter((l) => l.verdict === 'down' && l.score !== null);
   const bad = business.filter((l) => l.verdict === 'bad' && l.score !== null);
   const leads = [...bad, ...down].slice(0, FEED_SIZE)
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
       website: l.website,
+      weeklyEvidence: weekly ? l.weeklyEvidence : undefined,
       shot: l.shot ? `${base}${l.shot}` : null,
       audit: { score: l.score, verdict: l.verdict, reasons: l.reasons, ms: l.ms, checkedAt: city.checkedAt },
     }));
@@ -127,6 +175,7 @@ export async function discoveryFeed(exclude: string[]) {
     city: { id, name: city.name, uf: city.uf },
     checkedAt: city.checkedAt,
     generatedAt: manifest.generatedAt,
+    previousGeneratedAt: weekly ? comparison?.previousGeneratedAt : undefined,
     totals: manifest.totals,
     citiesCovered: Object.keys(manifest.cities).length,
     leads,
