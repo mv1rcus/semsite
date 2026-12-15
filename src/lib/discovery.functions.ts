@@ -22,6 +22,7 @@ function throttle(ip: string) {
 }
 
 const inputSchema = z.object({
+  mode: z.enum(['all', 'weekly']).optional(),
   exclude: z.array(z.string().regex(/^\d{7}$/)).max(40).optional(),
 });
 
@@ -31,7 +32,7 @@ export const getDiscoveryFeed = createServerFn({ method: 'POST' })
     throttle(getRequestIP({ xForwardedFor: true }) ?? 'desconhecido');
     const { discoveryFeed } = await import('./site-audit.server');
     try {
-      return await discoveryFeed(data.exclude ?? []);
+      return await discoveryFeed(data.exclude ?? [], data.mode);
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
       if (/^(A varredura|Arquivo da varredura|Cidade da varredura)/.test(message)) throw new Error(message);
