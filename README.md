@@ -70,4 +70,4 @@ O SemSite é 100% grátis: todos os recursos liberados para todas as contas, sem
 
 ---
 
-Projeto construído com [Lovable](https://lovable.dev).
+
