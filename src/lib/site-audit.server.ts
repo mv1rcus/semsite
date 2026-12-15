@@ -81,7 +81,7 @@ export function getAuditCity(id: string): Promise<AuditCity> {
 }
 
 const MIN_BAD_LEADS = 3;
-const FEED_SIZE = 18;
+const FEED_SIZE = 20;
 
 /** Escolhe uma cidade aleatória com peso nos piores quadros e devolve os piores sites dela. */
 export async function discoveryFeed(exclude: string[]) {
