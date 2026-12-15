@@ -65,8 +65,8 @@ O SemSite é 100% grátis: todos os recursos liberados para todas as contas, sem
 
 ## Links
 
-- **App no ar**: https://semsite.lovable.app
-- **TikTok**: [@semsiteapp](https://www.tiktok.com/@semsiteapp)
+- **App no ar**: https://gg.semsite.workers.dev/
+- **TikTok**: [@semsiteapp](https://www.tiktok.com/@ggsemsite)
 
 ---
 
