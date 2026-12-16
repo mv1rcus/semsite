@@ -31,6 +31,6 @@ describe('foto ilustrativa da demo', () => {
   it('recusa SVG, resposta inválida ou fora do limite de tamanho', () => {
     expect(isHeroJpeg(jpeg)).toBe(true);
     expect(isHeroJpeg('data:image/svg+xml,<svg></svg>')).toBe(false);
-    expect(isHeroJpeg(`/9j/${'a'.repeat(400_000)}`)).toBe(false);
+    expect(isHeroJpeg(`/9j/${'a'.repeat(1_400_000)}`)).toBe(false);
   });
 });

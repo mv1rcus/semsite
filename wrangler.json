@@ -1,9 +1,25 @@
 {
   "compatibility_date": "2026-12-07",
   "main": ".output/server/index.mjs",
-  "assets": { "binding": "ASSETS", "directory": ".output/public" },
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".output/public"
+  },
   "name": "gg",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "no_bundle": true,
-  "rules": [{ "type": "ESModule", "globs": ["**/*.mjs", "**/*.js"] }]
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "**/*.mjs",
+        "**/*.js"
+      ]
+    }
+  ],
+  "ai": {
+    "binding": "SEMSITE_AI"
+  }
 }

@@ -1,3 +1,4 @@
+import { runWorkersAi, workersAiEnabled } from "./workers-ai.server";
 import { sanitizeDesign, fallbackDesign, type AiDesign, type AiDesignInput, AI_HERO_STYLES, AI_FONT_MOODS } from "./demo-design";
 
 // Enable only after verifying the Cloudflare account is on Workers Free.
@@ -52,37 +53,28 @@ function buildUserPrompt(input: AiDesignInput): string {
   return lines.join("\n");
 }
 
-type WorkersAiResponse = { success?: boolean; result?: { response?: unknown } };
+type WorkersAiText = { response?: unknown; choices?: { message?: { content?: unknown } }[] };
 
-async function callModel(model: string, account: string, token: string, prompt: string): Promise<unknown | null> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`, {
-    method: "POST",
-    signal: AbortSignal.timeout(AI_TIMEOUT_MS),
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: prompt },
-      ],
-      max_tokens: 1200,
-      temperature: 0.85,
-    }),
-  });
-  if (!res.ok) return null;
-  const data = (await res.json()) as WorkersAiResponse;
-  const text = typeof data.result?.response === "string" ? data.result.response : null;
-  return text ? extractAiJson(text) : null;
+async function callModel(model: string, prompt: string): Promise<unknown | null> {
+  const data = await runWorkersAi(model, {
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: prompt },
+    ],
+    max_tokens: 1200,
+    temperature: 0.75,
+  }, AI_TIMEOUT_MS) as WorkersAiText | null;
+  const content = typeof data?.response === "string" ? data.response : data?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? extractAiJson(content) : null;
 }
 
 /** Gera o design da demo. Sempre resolve (nunca lança): em qualquer falha usa o fallback. */
 export async function generateDemoDesign(input: AiDesignInput): Promise<{ design: AiDesign; generated: boolean }> {
-  const account = process.env["SEMSITE_AI_ACCOUNT"];
-  const token = process.env["SEMSITE_AI_TOKEN"];
-  if (process.env["SEMSITE_AI_FREE_CONFIRMED"] === "true" && /^[a-f0-9]{32}$/.test(account ?? "") && account && token) {
+  if (workersAiEnabled()) {
     const prompt = buildUserPrompt(input);
     for (const model of AI_MODELS) {
       try {
-        const raw = await callModel(model, account, token, prompt);
+        const raw = await callModel(model, prompt);
         const design = raw ? sanitizeDesign(raw, input) : null;
         if (design) return { design, generated: true };
       } catch {
