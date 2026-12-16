@@ -381,6 +381,12 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_hero_cache: {
+        Row: { key: string; jpeg: string | null; claimed_at: string }
+        Insert: { key: string; jpeg?: string | null; claimed_at?: string }
+        Update: { key?: string; jpeg?: string | null; claimed_at?: string }
+        Relationships: []
+      }
       site_demonstrations: {
         Row: {
           address: string

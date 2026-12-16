@@ -25,6 +25,7 @@ export const aiDesignSchema = z.object({
   mode: z.enum(["light", "dark"]),
   accent: hexColor,
   background: hexColor.optional(),
+  photoKey: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   hero: z.enum(AI_HERO_STYLES),
   fonts: z.enum(AI_FONT_MOODS),
   headline: z.array(z.string().trim().min(1).max(48)).min(1).max(3),
@@ -46,6 +47,7 @@ export type AiDesignInput = {
   address?: string | undefined;
   description?: string | undefined;
   headline?: string | undefined;
+  placeId?: string | undefined;
   services?: string[] | undefined;
   /** Problema encontrado no site atual (modo site refeito), quando existe. */
   redesignPitch?: string | undefined;
@@ -215,7 +217,7 @@ export function resolvePalette(design: AiDesign): AiPalette {
 export function sanitizeDesign(raw: unknown, input: AiDesignInput): AiDesign | null {
   const parsed = aiDesignSchema.safeParse(raw);
   if (!parsed.success) return null;
-  const design = parsed.data;
+  const { photoKey: _untrustedPhoto, ...design } = parsed.data;
   const key = (s: string) => s.trim().toLocaleLowerCase("pt-BR");
   const generated = new Map(design.services.map(item => [key(item.title), item.blurb]));
   design.services = [...new Set(input.services ?? [])].slice(0, 8).map(title => ({ title, blurb: generated.get(key(title)) ?? "Consulte a disponibilidade." }));

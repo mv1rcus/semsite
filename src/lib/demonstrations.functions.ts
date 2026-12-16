@@ -125,7 +125,13 @@ export const createDemonstration = createServerFn({ method: "POST" })
     // A IA cria o design sob medida da demo (cores, tipografia, hero e textos).
     // Qualquer falha cai no design de fallback: a criação nunca quebra por causa da IA.
     const { generateDemoDesign } = await import("./demo-ai.server");
-    const draft = classic ? null : await generateDemoDesign({ name: fields.name, category: fields.category, headline: fields.headline, description: fields.description, services: fields.services, redesignPitch });
+    const input = { name: fields.name, category: fields.category, headline: fields.headline, description: fields.description, services: fields.services, redesignPitch, placeId, address: fields.address };
+    const draft = classic ? null : await generateDemoDesign(input);
+    if (draft) {
+      const { getOrCreateHeroKey } = await import("./demo-hero.server");
+      const photoKey = await getOrCreateHeroKey(input, draft.design);
+      if (photoKey) draft.design.photoKey = photoKey;
+    }
     // Toda demo nova registra o dono (usuário logado): só ele ajusta validade e vê a atividade.
     const { row, error } = await insertDemonstration(supabaseAdmin, { ...base, slug, expires_at, owner_id: context.userId, ...(draft ? { design: draft.design } : {}) });
     if (error || !row) throw new Error("Não foi possível salvar a demonstração.");

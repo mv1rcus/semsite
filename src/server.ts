@@ -47,6 +47,13 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (request.method === "GET") {
+        const match = /^\/api\/demo-hero\/([a-f0-9]{64})$/.exec(new URL(request.url).pathname);
+        if (match?.[1]) {
+          const { serveDemoHero } = await import("./lib/demo-hero.server");
+          return serveDemoHero(match[1]);
+        }
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

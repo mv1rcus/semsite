@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { MessageCircle, MapPin, ArrowUpRight, Star, Navigation } from "lucide-react";
 import { demoPhoneLink, type Demonstration, type DemoGoogle, type GoogleReview } from "@/lib/demonstrations";
 import { demonstrationGallery } from "@/lib/demo-photos";
-import solar from "@/assets/demo-solar.svg";
+import solar from "@/assets/demo-solar.webp";
 import { cleanBusinessName, detectNiche } from "@/lib/business-niche";
 import { AI_FONTS, resolvePalette, type AiDesign } from "@/lib/demo-design";
 
@@ -92,7 +92,7 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
   const fonts = AI_FONTS[design.fonts];
   const solarCategory = /energia solar|fotovoltaic/i.test(`${raw.name} ${raw.category}`);
   const gallery = solarCategory ? [solar] : demonstrationGallery(demo.category);
-  const photo = gallery[0];
+  const photo = design.photoKey ? `/api/demo-hero/${design.photoKey}` : gallery[0];
   const containerRef = useReveal();
 
   const city = demo.address.match(/([A-ZÀ-ÿ][A-Za-zÀ-ÿ'.]+(?:\s+[A-ZÀ-ÿ][A-Za-zÀ-ÿ'.]+)*)\s*-?\s*[A-Z]{2}\s*$/)?.[1]
@@ -170,7 +170,7 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
   );
 
   const photoHero = photo;
-  const scrim = `linear-gradient(to top, ${palette.bg}ff 0%, ${palette.bg}e6 29%, ${palette.bg}44 57%, transparent 73%)`;
+  const scrim = `linear-gradient(to bottom, ${palette.bg}aa 0%, transparent 22%, transparent 37%, ${palette.bg}c9 68%, ${palette.bg}f2 100%)`;
 
   let hero: ReactNode;
   if (design.hero === "editorial") {
@@ -200,7 +200,7 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
   } else if (design.hero === "bottom") {
     hero = (
       <section className="relative flex min-h-[92svh] flex-col justify-end overflow-hidden">
-        <img src={photoHero} alt={`Imagem ilustrativa de ${demo.category}`} className="absolute inset-0 h-full w-full object-cover object-[65%_center]" />
+        <img src={photoHero} alt={design.photoKey ? `Imagem ilustrativa de ${demo.category} criada por IA` : `Imagem ilustrativa de ${demo.category}`} className="absolute inset-0 h-full w-full object-cover object-[65%_center]" />
         <div className="absolute inset-0" style={{ background: scrim }} />
         <div className="relative z-10 mx-auto w-full max-w-[80rem] px-5 pb-14 sm:px-8">{heroBody("")}</div>
       </section>
@@ -239,7 +239,7 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
       {/* grão sutil unifica foto e interface */}
       <div aria-hidden className="pointer-events-none fixed inset-0 z-40 opacity-[.05]" style={{ backgroundImage: GRAIN }} />
 
-      <div className="aid-hair aid-faint border-b px-5 py-2 text-center text-[11px]">Conceito de site · não é o site oficial · imagens ilustrativas</div>
+      <div className="aid-hair aid-faint border-b px-5 py-2 text-center text-[11px]">Conceito de site · não é o site oficial · {design.photoKey ? "imagem principal ilustrativa gerada por IA" : "imagens ilustrativas"}</div>
 
       {design.hero === "bottom" ? (
         <div className="relative">
