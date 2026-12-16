@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { createDemonstration, getDemonstrationActivity, setDemonstrationExpiry, verifyDemonstrationLink } from "@/lib/demonstrations.functions";
 import { setPortfolioVisibility } from "@/lib/portfolio.functions";
 import { removeSavedDemos, savedDemoSchema, verificationState, demoAccessBadge, type DemoActivity, type SavedDemo } from "@/lib/demo-verification";
-import { demoSchema, draftForClient, demonstrationLink, demonstrationSlug, demonstrationCode, demoSector, demoWhatsAppShare, type Demonstration } from "@/lib/demonstrations";
+import { demoSchema, draftForClient, demonstrationLink, demonstrationSlug, demonstrationCode, demoSector, demoWhatsAppShare, demoRedesignWhatsAppShare, demoRedesignMessage, redesignContextSchema, REDESIGN_CONTEXT_KEY, type Demonstration, type RedesignContext } from "@/lib/demonstrations";
 import { DEFAULT_EXPIRY_DAYS, EXPIRY_OPTIONS, expiryDate, expiryInfo, openCountLabel, urgencyMessage } from "@/lib/demo-expiry";
 import { FUNNEL_KEY, funnelEntrySchema, entryFor, funnelMetrics, parseFunnel, removeFromFunnel, setNotes as funnelSetNotes, setStage as funnelSetStage, type FunnelMap, type FunnelStage } from "@/lib/demo-funnel";
 import { cloudLoad, cloudSave, type CloudItem } from "@/lib/cloud-sync";
@@ -19,6 +19,7 @@ import { sitePrompt } from "@/lib/demo-prompt";
 import { DemoSite } from "@/components/DemoSite";
 import { LAYOUTS, LAYOUT_IDS, autoLayout, type LayoutId } from "@/lib/demo-layouts";
 import { ProspectTabs } from "@/components/ProspectTabs";
+import { ContactFormSender } from "@/components/ContactFormSender";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -54,6 +55,7 @@ function Demonstracoes() {
   const changeExpiry = useServerFn(setDemonstrationExpiry);
   const [activityLoaded, setActivityLoaded] = useState(false);
   const [id, setId] = useState<string | null>(null);
+  const [redesign, setRedesign] = useState<RedesignContext | null>(null);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [origin, setOrigin] = useState("");
@@ -70,7 +72,17 @@ function Demonstracoes() {
     setFunnelLoaded(true);
     try {
       const draft = sessionStorage.getItem("site-demo-draft");
-      if (draft) { const parsed = demoSchema.safeParse(JSON.parse(draft)); if (parsed.success) setDemo(parsed.data); sessionStorage.removeItem("site-demo-draft"); }
+      if (draft) {
+        const parsed = demoSchema.safeParse(JSON.parse(draft));
+        if (parsed.success) {
+          setDemo(parsed.data);
+          // Modo site refeito: o rascunho veio do Serviço urgente com o problema do site atual.
+          const redesignRaw = sessionStorage.getItem(REDESIGN_CONTEXT_KEY);
+          if (redesignRaw) { const context = redesignContextSchema.safeParse(JSON.parse(redesignRaw)); if (context.success && context.data.name === parsed.data.name) setRedesign(context.data); }
+        }
+        sessionStorage.removeItem("site-demo-draft");
+      }
+      sessionStorage.removeItem(REDESIGN_CONTEXT_KEY);
       const list: unknown = JSON.parse(localStorage.getItem("site-demo-links") || "[]");
       if (Array.isArray(list)) { localSaved = parseSavedList(list); setSaved(localSaved); }
     } catch { /* Storage is optional. */ }
@@ -162,9 +174,11 @@ function Demonstracoes() {
     name: demo.name || "Nome do seu cliente",
     category: demo.category,
     catalogTitle: antesDepoisCatalog.title,
-    items: antesDepoisCatalog.items
-      .slice(0, 4)
-      .map((item) => ({ title: item.title, ...(item.price ? { price: item.price } : {}) })),
+    items: (demo.services?.length
+      ? demo.services.slice(0, 4).map((title) => ({ title }))
+      : antesDepoisCatalog.items
+          .slice(0, 4)
+          .map((item) => ({ title: item.title, ...(item.price ? { price: item.price } : {}) }))),
     photoUrl: demonstrationPhoto(demo.category),
   });
   const history = saved.filter(item => item.name.toLocaleLowerCase("pt-BR").includes(historyQuery.toLocaleLowerCase("pt-BR")) && (stageFilter === "all" || entryFor(funnel, item.id).stage === stageFilter));
@@ -183,16 +197,17 @@ function Demonstracoes() {
     setNotice(`${deleting.length} ${deleting.length === 1 ? "link removido" : "links removidos"} da lista. Os sites compartilhados continuam disponíveis.`);
   }
   return <main className="min-h-screen px-4 py-8 sm:px-8"><OceanScene /><ProspectTabs active="demos" />
-    <section className="mx-auto mt-8 max-w-6xl"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="page-kicker mb-3">/ DEMONSTRAÇÕES</p><h1 className="font-display text-4xl tracking-wide sm:text-5xl">Sites de <span className="text-gradient-primary">demonstração.</span></h1><p className="mt-2 text-sm text-muted-foreground">Uma proposta com a cara de cada negócio.</p></div><Button variant="outline" onClick={() => { setDemo(blank); setId(null); setNotice(""); setTab("edit"); }}><Plus />Nova demonstração</Button></div>
+    <section className="mx-auto mt-8 max-w-6xl"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="page-kicker mb-3">/ DEMONSTRAÇÕES</p><h1 className="font-display text-4xl tracking-wide sm:text-5xl">Sites de <span className="text-gradient-primary">demonstração.</span></h1><p className="mt-2 text-sm text-muted-foreground">Uma proposta com a cara de cada negócio.</p></div><Button variant="outline" onClick={() => { setDemo(blank); setId(null); setNotice(""); setRedesign(null); setTab("edit"); }}><Plus />Nova demonstração</Button></div>
       <div role="tablist" aria-label="Gerenciar demonstrações" className="mt-7 flex flex-wrap gap-2 border-b pb-4">{[{ id: "edit", label: "Criar", icon: PanelsTopLeft }, { id: "preview", label: "Prévia", icon: Eye }, { id: "history", label: `Meus links (${saved.length})`, icon: ExternalLink }].map(item => <Button key={item.id} role="tab" aria-selected={tab === item.id} variant={tab === item.id ? "default" : "outline"} onClick={() => setTab(item.id)}><item.icon />{item.label}</Button>)}</div>
       {notice && <p role="status" className="mt-4 text-sm text-primary">{notice}</p>}
       {tab === "edit" && <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"><form onSubmit={(e) => { e.preventDefault(); save(); }} className="space-y-4">
         <h2 className="text-xl font-semibold">Dados do negócio</h2>
+        {redesign && <div className="flex items-start gap-3 rounded-lg border border-primary/40 bg-primary/10 p-4 text-sm" role="status"><RefreshCw className="mt-0.5 size-4 shrink-0 text-primary" /><p><span className="font-semibold">Modo site refeito:</span> o site atual ({redesign.website.replace(/^https?:\/\//, "")}) {redesign.pitch}. Crie o link e envie a versão nova pronta. A página já avisa que é um conceito, não o site oficial do negócio.</p></div>}
         {([{ key: "name", label: "Nome do cliente", max: 160 }, { key: "category", label: "Segmento", max: 120 }, { key: "address", label: "Endereço", max: 400 }, { key: "phone", label: "Telefone", max: 40 }, { key: "headline", label: "Chamada", max: 200 }] as const).map((field) => <label key={field.key} className="block text-sm"><span className="mb-2 block">{field.label}</span><Input aria-label={field.label} value={demo[field.key]} maxLength={field.max} disabled={loading} onChange={(e) => edit(field.key, e.target.value)} /></label>)}
         <label className="block text-sm"><span className="mb-2 block">Descrição</span><Textarea aria-label="Descrição" value={demo.description} maxLength={1000} disabled={loading} onChange={(e) => edit("description", e.target.value)} /></label>
         <label className="block text-sm"><span className="mb-2 block">Validade do link</span><select aria-label="Validade do link" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={validity} disabled={loading || !!id} onChange={(e) => setValidity(Number(e.target.value))}>{EXPIRY_OPTIONS.map((d) => <option key={d} value={d}>{d} dias{d === DEFAULT_EXPIRY_DAYS ? " (padrão)" : ""}</option>)}</select><span className="mt-1 block text-xs text-muted-foreground">Depois disso o site de demonstração sai do ar. Dá urgência pro cliente decidir.</span></label>
         <Button type="submit" className="w-full" disabled={loading || !!id}>{loading ? <Loader2 className="animate-spin" /> : <PanelsTopLeft />}Criar link da demonstração</Button>
-        {id && <div className="space-y-3 border-t pt-4"><Input aria-label="Link da demonstração" readOnly value={link} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={copy}><Copy />Copiar link</Button><Button type="button" variant="outline" onClick={copyPrompt}><ClipboardList />Copiar prompt</Button><Button asChild variant="outline"><Link to="/site/$slug/$code" params={{ slug: demonstrationSlug(demo.name), code: demonstrationCode(id) }}><ExternalLink />Abrir</Link></Button><Button asChild variant="whatsapp" title={demo.phone ? "Abre a conversa do WhatsApp do negócio com o link pronto" : "Escolha o contato no WhatsApp para enviar o link"}><a href={demoWhatsAppShare(demo.phone, demo.name, link, expiryDate(validity))} target="_blank" rel="noreferrer"><MessageCircle />Enviar no WhatsApp</a></Button></div></div>}
+        {id && <div className="space-y-3 border-t pt-4"><Input aria-label="Link da demonstração" readOnly value={link} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={copy}><Copy />Copiar link</Button><Button type="button" variant="outline" onClick={copyPrompt}><ClipboardList />Copiar prompt</Button><Button asChild variant="outline"><Link to="/site/$slug/$code" params={{ slug: demonstrationSlug(demo.name), code: demonstrationCode(id) }}><ExternalLink />Abrir</Link></Button><Button asChild variant="whatsapp" title={demo.phone ? "Abre a conversa do WhatsApp do negócio com o link pronto" : "Escolha o contato no WhatsApp para enviar o link"}><a href={redesign ? demoRedesignWhatsAppShare(demo.phone, demo.name, link, redesign.pitch, expiryDate(validity)) : demoWhatsAppShare(demo.phone, demo.name, link, expiryDate(validity))} target="_blank" rel="noreferrer"><MessageCircle />Enviar no WhatsApp</a></Button></div>{redesign && <ContactFormSender website={redesign.website} defaultMessage={demoRedesignMessage(demo.name, link, redesign.pitch, expiryDate(validity))} />}</div>}
       </form><div className="min-w-0 border-t pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"><h2 className="text-xl font-semibold">Escolha o estilo do negócio</h2><div className="mt-5 grid grid-cols-2 gap-3">{[{ label: "Restaurante", sector: "food" }, { label: "Academia", sector: "gym" }, { label: "Advogado", sector: "law" }, { label: "Clínica", sector: "health" }, { label: "Salão de beleza", sector: "beauty" }, { label: "Pet shop", sector: "pet" }, { label: "Oficina", sector: "auto" }, { label: "Serviços locais", sector: "services" }].map(item => <Button key={item.label} type="button" variant={demo.category === item.label ? "secondary" : "outline"} className="h-auto min-h-12 whitespace-normal" disabled={loading} onClick={() => { setDemo(old => ({ ...old, category: item.label, headline: SECTOR_HEADLINE[item.sector as keyof typeof SECTOR_HEADLINE] })); setId(null); setNotice(""); }}>{item.label}</Button>)}</div><div className="mt-7"><h2 className="text-xl font-semibold">Modelo do site</h2><p className="mt-1 text-sm text-muted-foreground">Já escolhemos o ideal para o ramo. Troque se o cliente preferir outro.</p><div className="mt-4 grid gap-2">{LAYOUT_IDS.map(m => { const on = (model ?? autoLayout(demo.category)) === m; return <Button key={m} type="button" variant={on ? "secondary" : "outline"} className="h-auto min-h-12 justify-start whitespace-normal text-left" onClick={() => setModel(m === autoLayout(demo.category) ? null : m)}><span><span className="block font-bold">{LAYOUTS[m].label}{m === autoLayout(demo.category) ? " · ideal" : ""}</span><span className="block text-xs font-normal opacity-80">{LAYOUTS[m].hint}</span></span></Button>; })}</div></div><div className="mt-7 border-y py-5"><p className="break-words text-2xl font-bold">{demo.name || "Nome do seu cliente"}</p><p className="mt-2 text-sm text-muted-foreground">{demo.headline}</p></div><Button type="button" variant="outline" className="mt-6 w-full" onClick={() => setTab("preview")}><Eye />Ver site completo<ArrowRight /></Button></div></div>}
       {tab === "preview" && <div className="mt-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Prévia do site</h2><Button variant="outline" onClick={() => setTab("edit")}>Voltar à edição</Button></div><div className="mb-4 flex flex-wrap gap-2">{LAYOUT_IDS.map(m => <Button key={m} size="sm" variant={(model ?? autoLayout(demo.category)) === m ? "default" : "outline"} onClick={() => setModel(m === autoLayout(demo.category) ? null : m)}>{LAYOUTS[m].label}</Button>)}</div><DemoSite key={demo.category + (model ?? "")} layout={model ?? undefined} demo={{ ...demo, name: demo.name || "Nome do seu cliente" }} /><div className="mt-10 border-t pt-8"><h3 className="text-xl font-semibold">Imagem antes/depois para o WhatsApp</h3><p className="mt-1 text-sm text-muted-foreground">A imagem 1080x1080 com o antes e o depois deste negócio, pronta para mandar no WhatsApp junto com o link do demo. Tudo é feito no seu navegador, sem enviar nada para um servidor.</p><div className="mt-5"><AntesDepoisCard model={antesDepoisModel} photoUrl={antesDepoisModel.photoUrl} /></div></div></div>}
       {tab === "history" && <section className="mt-6"><h2 className="text-xl font-semibold">Funil de vendas</h2><p className="mt-1 text-sm text-muted-foreground">Acompanhe cada lead do link criado até o fechamento. Tudo fica salvo na sua conta e acompanha você em qualquer aparelho.</p>{saved.length > 0 && <DemoFunnelPanel metrics={metrics} filter={stageFilter} onFilter={setStageFilter} />}<div className="relative mt-4"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Buscar demonstração" placeholder="Buscar pelo nome do negócio" className="pl-10" value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} /></div>{history.length === 0 && <div className="py-12 text-center"><p className="text-muted-foreground">{saved.length ? "Nenhum link encontrado." : "Nenhuma demonstração criada ainda."}</p><Button variant="outline" className="mt-4" onClick={() => setTab("edit")}><Plus />Criar demonstração</Button></div>}<ul className="mt-4 divide-y">{history.map((item) => {

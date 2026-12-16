@@ -34,10 +34,10 @@ export const getDemonstration = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    type DemoRow = { id: string; name: string; category: string; address: string; phone: string; headline: string; description: string; google_rating: number | null; google_rating_count: number | null; google_reviews: Json; expires_at?: string | null; open_count?: number; last_opened_at?: string | null };
-    let res: { data: unknown; error: unknown } = await supabaseAdmin.from("site_demonstrations").select(`${DEMO_COLUMNS},expires_at,open_count,last_opened_at`).eq("id", data.id).maybeSingle();
+    type DemoRow = { id: string; name: string; category: string; address: string; phone: string; headline: string; description: string; services?: string[] | null; google_rating: number | null; google_rating_count: number | null; google_reviews: Json; expires_at?: string | null; open_count?: number; last_opened_at?: string | null };
+    let res: { data: unknown; error: unknown } = await supabaseAdmin.from("site_demonstrations").select(`${DEMO_COLUMNS},services,expires_at,open_count,last_opened_at`).eq("id", data.id).maybeSingle();
     if (res.error) {
-      // Colunas novas ainda não aplicadas (migração de validade pendente): abre a demo sem validade nem contador.
+      // Colunas novas ainda não aplicadas (migração pendente): abre a demo sem elas.
       res = await supabaseAdmin.from("site_demonstrations").select(DEMO_COLUMNS).eq("id", data.id).maybeSingle();
     }
     if (res.error) throw new Error("Não foi possível abrir esta demonstração.");
@@ -62,7 +62,7 @@ export const getDemonstration = createServerFn({ method: "GET" })
         await supabaseAdmin.from("site_demonstrations").update({ last_opened_at: openedAt }).eq("id", demo.id);
       }
     }
-    return { ...demo, expired: false, expiresAt };
+    return { ...demo, services: Array.isArray(demo.services) ? demo.services : undefined, expired: false, expiresAt };
   });
 
 // Resolves a short public address (e.g. pizzariadomarcusdemo) to its demonstration id.
@@ -92,7 +92,7 @@ async function uniqueDemoSlug(supabaseAdmin: any, name: string): Promise<string>
 }
 
 // Colunas que podem faltar enquanto a migração correspondente não roda: tenta sem elas antes de desistir.
-const OPTIONAL_DEMO_COLUMNS = ["owner_id", "expires_at", "slug"] as const;
+const OPTIONAL_DEMO_COLUMNS = ["owner_id", "expires_at", "slug", "services"] as const;
 async function insertDemonstration(supabaseAdmin: any, row: Record<string, unknown>) {
   let attempt = { ...row };
   for (;;) {

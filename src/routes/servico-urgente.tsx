@@ -1,12 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, MessageCircle, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
+import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, MessageCircle, PanelsTopLeft, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
 import { getDiscoveryFeed } from "@/lib/discovery.functions";
 import { detectNiche } from "@/lib/business-niche";
 import { isMobilePhone, phoneCallLink, type Lead } from "@/lib/leads";
 import { buildScript } from "@/lib/xray";
-import { VERDICT_LABEL, type SiteVerdict } from "@/lib/site-audit";
+import { VERDICT_LABEL, auditPitch, type SiteVerdict } from "@/lib/site-audit";
+import { REDESIGN_CONTEXT_KEY, draftForClient } from "@/lib/demonstrations";
+import { inspectOldSite } from "@/lib/site-visit.functions";
 import { Button } from "@/components/ui/button";
 import { OceanScene } from "@/components/OceanScene";
 import { ProspectTabs } from "@/components/ProspectTabs";
@@ -49,19 +51,28 @@ const SEAL_CLASS: Record<SiteVerdict, string> = {
   blocked: "bg-muted text-muted-foreground",
 };
 
-function ShotImage({ src, name }: { src: string | null; name: string }) {
+function ShotImage({ src, name, down }: { src: string | null; name: string; down?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     return (
       <div className="flex h-40 items-center justify-center rounded-md border border-dashed border-border bg-muted/40 text-muted-foreground">
-        <span className="flex items-center gap-2 text-xs"><Globe className="size-4" />Print indisponível — abra o site pra conferir</span>
+        <span className="flex items-center gap-2 px-3 text-center text-xs"><Globe className="size-4 shrink-0" />{down ? "Site fora do ar no teste — sem prévia" : "Print indisponível — abra o site pra conferir"}</span>
       </div>
     );
   }
   return <img src={src} alt={`Print do site de ${name}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-40 w-full rounded-md border border-border object-cover object-top" />;
 }
 
+// Prévia real do site quando a varredura não trouxe print: miniatura gratuita do
+// thum.io (sem chave), carregada no navegador do vendedor. Sites fora do ar não
+// têm como gerar prévia — caem no aviso acima.
+function siteShotUrl(website: string) {
+  const url = /^https?:\/\//i.test(website) ? website : `https://${website}`;
+  return `https://image.thum.io/get/width/640/${url}`;
+}
+
 function ServicoUrgente() {
+  const navigate = useNavigate();
   const fetchFeed = useServerFn(getDiscoveryFeed);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [mode, setMode] = useState<FeedMode>("all");
@@ -71,6 +82,8 @@ function ServicoUrgente() {
   const [seen, setSeen] = useState<Record<FeedMode, string[]>>({ all: [], weekly: [] });
   const [xrayLead, setXrayLead] = useState<Lead | null>(null);
   const [bizXrayLead, setBizXrayLead] = useState<Lead | null>(null);
+  const [harvesting, setHarvesting] = useState<string | null>(null);
+  const inspectSite = useServerFn(inspectOldSite);
 
   const load = useCallback(async (exclude: string[] = []) => {
     setLoading(true);
@@ -101,6 +114,33 @@ function ServicoUrgente() {
     setEmpty(null);
     setError(null);
     setMode(next);
+  }
+
+  // Modo site refeito: lê os dados reais do site atual (serviços, telefone, descrição),
+  // leva o lead da varredura para a página de demonstrações com o problema encontrado,
+  // e lá a demo vira a versão nova pronta pra mostrar, com a mensagem pronta.
+  async function createRedesign(l: FeedLead) {
+    if (harvesting) return;
+    setHarvesting(l.id);
+    try {
+      let draft = draftForClient(toLead(l));
+      try {
+        const { profile } = await inspectSite({ data: { url: l.website } });
+        draft = {
+          ...draft,
+          ...(!draft.phone && profile.phones[0] ? { phone: profile.phones[0] } : {}),
+          ...(profile.description ? { description: profile.description.slice(0, 1000) } : {}),
+          ...(profile.services.length ? { services: profile.services } : {}),
+        };
+      } catch { /* Sem leitura do site, a versão nova segue com os dados da busca. */ }
+      sessionStorage.setItem("site-demo-draft", JSON.stringify(draft));
+      sessionStorage.setItem(REDESIGN_CONTEXT_KEY, JSON.stringify({ name: l.name, website: l.website, pitch: auditPitch(l.audit) }));
+      void navigate({ to: "/demonstracoes" });
+    } catch {
+      setError("Permita o armazenamento deste navegador para preparar a versão nova do site.");
+    } finally {
+      setHarvesting(null);
+    }
   }
 
   return (
@@ -203,7 +243,7 @@ function ServicoUrgente() {
                     <p className="mt-2 font-display text-3xl font-bold text-foreground">
                       {l.audit.score}<span className="text-base font-normal text-muted-foreground">/100</span>
                     </p>
-                    <div className="mt-2"><ShotImage src={l.shot} name={l.name} /></div>
+                    <div className="mt-2"><ShotImage src={l.shot ?? (l.audit.verdict === "down" ? null : siteShotUrl(l.website))} name={l.name} down={l.audit.verdict === "down"} /></div>
                     <a href={l.website} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-1.5 break-all text-xs text-primary underline underline-offset-2">
                       <ExternalLink className="size-3.5 shrink-0" />{l.website.replace(/^https?:\/\//, "")}
                     </a>
@@ -218,6 +258,7 @@ function ServicoUrgente() {
                     {l.phone && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-4 shrink-0" />{l.phone}<span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isMobilePhone(lead) ? "bg-whatsapp/15 text-whatsapp" : "bg-muted text-muted-foreground"}`}>{isMobilePhone(lead) ? "Celular (WhatsApp)" : "Fixo"}</span></p>}
                     <Button variant="outline" className="mt-3" onClick={() => setBizXrayLead(lead)}><ScanSearch />Raio-X do negócio</Button>
                     <Button variant="outline" className="mt-2" onClick={() => setXrayLead(lead)}><Radar />Roteiro de vendas</Button>
+                    <Button className="mt-2" disabled={harvesting !== null} title="Lê os dados reais do site atual e monta a versão nova pronta pra mostrar pro dono" onClick={() => createRedesign(l)}>{harvesting === l.id ? <Loader2 className="animate-spin" /> : <PanelsTopLeft />}{harvesting === l.id ? "Lendo o site atual…" : "Criar versão nova"}</Button>
                     <div className="mt-auto flex gap-2 pt-4">
                       {wa ? (
                         <Button asChild variant="whatsapp" className="min-w-0 flex-1">
