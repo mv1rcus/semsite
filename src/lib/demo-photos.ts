@@ -102,3 +102,22 @@ export function demonstrationPhoto(category: string): string {
   const normalized = category.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return specificPhotos.find(([pattern]) => new RegExp(`\\b(?:${pattern.source})`).test(normalized))?.[1] ?? covers[demoSector(category)];
 }
+
+// Fotos extras por setor para a galeria da demo criada por IA (sempre do mesmo setor).
+const sectorExtras: Record<string, string[]> = {
+  food: [food, bakery, coffee],
+  health: [health, lab, dentist],
+  beauty: [beauty, manicure, waxing],
+  gym: [gym, pilates],
+  law: [law, accounting],
+  pet: [pet, dogtraining],
+  auto: [auto, carwash, tires],
+  services: [services, repair, construction],
+};
+
+/** 2 a 4 fotos distintas do setor: capa específica do ramo + extras do setor. */
+export function demonstrationGallery(category: string): string[] {
+  const cover = demonstrationPhoto(category);
+  const extras = sectorExtras[demoSector(category)] ?? [];
+  return [cover, ...extras].filter((src, i, all) => all.indexOf(src) === i).slice(0, 4);
+}

@@ -71,3 +71,9 @@ O SemSite é 100% grátis: todos os recursos liberados para todas as contas, sem
 ---
 
 
+
+## Design de demonstrações
+
+Aplique a migração `20261217000000_demo_design.sql` antes do deploy. As demos novas salvam o design uma vez; abrir um link não chama IA. Demos antigas continuam usando a apresentação clássica. Um modelo clássico escolhido explicitamente também não chama IA.
+
+A chamada a Workers AI só deve ser habilitada enquanto a conta estiver no plano Workers Free, que interrompe o serviço ao atingir a cota em vez de cobrar excedentes. Verifique o plano antes de configurar `SEMSITE_AI_FREE_CONFIRMED=true` e volte a desabilitar a integração antes de qualquer mudança de plano. Use um token dedicado de inferência em `SEMSITE_AI_TOKEN` e o ID da conta em `SEMSITE_AI_ACCOUNT`. Sem configuração, cota ou resposta válida, a demo utiliza um design local e a interface informa que não usou IA. Não passe pelo AI Gateway pago. Fonte: https://developers.cloudflare.com/workers-ai/platform/pricing/.

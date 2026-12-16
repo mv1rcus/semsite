@@ -34,8 +34,11 @@ export const getDemonstration = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    type DemoRow = { id: string; name: string; category: string; address: string; phone: string; headline: string; description: string; services?: string[] | null; google_rating: number | null; google_rating_count: number | null; google_reviews: Json; expires_at?: string | null; open_count?: number; last_opened_at?: string | null };
-    let res: { data: unknown; error: unknown } = await supabaseAdmin.from("site_demonstrations").select(`${DEMO_COLUMNS},services,expires_at,open_count,last_opened_at`).eq("id", data.id).maybeSingle();
+    type DemoRow = { id: string; name: string; category: string; address: string; phone: string; headline: string; description: string; services?: string[] | null; design?: unknown; google_rating: number | null; google_rating_count: number | null; google_reviews: Json; expires_at?: string | null; open_count?: number; last_opened_at?: string | null };
+    let res: { data: unknown; error: unknown } = await supabaseAdmin.from("site_demonstrations").select(`${DEMO_COLUMNS},services,design,expires_at,open_count,last_opened_at`).eq("id", data.id).maybeSingle();
+    if (res.error) {
+      res = await supabaseAdmin.from("site_demonstrations").select(`${DEMO_COLUMNS},services,expires_at,open_count,last_opened_at`).eq("id", data.id).maybeSingle();
+    }
     if (res.error) {
       // Colunas novas ainda não aplicadas (migração pendente): abre a demo sem elas.
       res = await supabaseAdmin.from("site_demonstrations").select(DEMO_COLUMNS).eq("id", data.id).maybeSingle();
@@ -62,7 +65,10 @@ export const getDemonstration = createServerFn({ method: "GET" })
         await supabaseAdmin.from("site_demonstrations").update({ last_opened_at: openedAt }).eq("id", demo.id);
       }
     }
-    return { ...demo, services: Array.isArray(demo.services) ? demo.services : undefined, expired: false, expiresAt };
+    // Design salvo pela IA: valida antes de renderizar (qualquer coisa fora do formato vira undefined e a demo cai no modelo clássico).
+    const { aiDesignSchema } = await import("./demo-design");
+    const parsedDesign = aiDesignSchema.safeParse(demo.design);
+    return { ...demo, services: Array.isArray(demo.services) ? demo.services : undefined, design: parsedDesign.success ? parsedDesign.data : undefined, expired: false, expiresAt };
   });
 
 // Resolves a short public address (e.g. pizzariadomarcusdemo) to its demonstration id.
@@ -109,17 +115,21 @@ async function insertDemonstration(supabaseAdmin: any, row: Record<string, unkno
 
 export const createDemonstration = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => demoSchema.parse(input))
+  .inputValidator((input) => demoSchema.extend({ classic: z.boolean().optional(), redesignPitch: z.string().trim().max(200).optional() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { placeId, expiresInDays, ...fields } = data;
+    const { placeId, expiresInDays, classic, redesignPitch, ...fields } = data;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const slug = await uniqueDemoSlug(supabaseAdmin, fields.name);
     const base = { ...fields, place_id: placeId ?? null, google_rating: null, google_rating_count: null, google_reviews: [] as Json };
     const expires_at = expiryDate(expiresInDays ?? DEFAULT_EXPIRY_DAYS);
+    // A IA cria o design sob medida da demo (cores, tipografia, hero e textos).
+    // Qualquer falha cai no design de fallback: a criação nunca quebra por causa da IA.
+    const { generateDemoDesign } = await import("./demo-ai.server");
+    const draft = classic ? null : await generateDemoDesign({ name: fields.name, category: fields.category, headline: fields.headline, description: fields.description, services: fields.services, redesignPitch });
     // Toda demo nova registra o dono (usuário logado): só ele ajusta validade e vê a atividade.
-    const { row, error } = await insertDemonstration(supabaseAdmin, { ...base, slug, expires_at, owner_id: context.userId });
+    const { row, error } = await insertDemonstration(supabaseAdmin, { ...base, slug, expires_at, owner_id: context.userId, ...(draft ? { design: draft.design } : {}) });
     if (error || !row) throw new Error("Não foi possível salvar a demonstração.");
-    return row;
+    return { ...row, design: draft?.design ?? null, generated: draft?.generated ?? false };
   });
 
 export const setDemonstrationExpiry = createServerFn({ method: "POST" })

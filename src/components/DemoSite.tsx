@@ -7,6 +7,8 @@ import burger from "@/assets/food-burger.jpg";
 import plate from "@/assets/food-plate.jpg";
 import dessert from "@/assets/food-dessert.jpg";
 import { demoPhoneLink, demoSector, demoDescription, type Demonstration, type DemoGoogle, type GoogleReview } from "@/lib/demonstrations";
+import { AiDemoSite } from "./AiDemoSite";
+import type { AiDesign } from "@/lib/demo-design";
 import { demoCatalog, SECTOR_REVIEWS } from "@/lib/demo-catalog";
 import { demoThemeStyle } from "@/lib/demo-theme";
 import { Button } from "./ui/button";
@@ -46,7 +48,14 @@ const photos = { pizza, burger, plate, dessert };
 type View = "home" | "catalog" | "contact";
 type Item = { title: string; text: string; price?: string; photo?: keyof typeof photos };
 
-export function DemoSite({ demo: raw, layout: forced }: { demo: Demonstration & DemoGoogle; layout?: LayoutId | undefined }) {
+export function DemoSite({ demo, layout }: { demo: Demonstration & DemoGoogle & { design?: AiDesign | null | undefined }; layout?: LayoutId | undefined }) {
+  // Demos criadas com o gerador por IA trazem um design salvo e usam o renderer
+  // premium; demos antigas (sem design) seguem nos modelos clássicos.
+  if (demo.design) return <AiDemoSite demo={demo} design={demo.design} />;
+  return <DemoSiteLegacy demo={demo} layout={layout} />;
+}
+
+function DemoSiteLegacy({ demo: raw, layout: forced }: { demo: Demonstration & DemoGoogle; layout?: LayoutId | undefined }) {
   const reviews = (Array.isArray(raw.google_reviews) ? raw.google_reviews : []) as GoogleReview[];
   const demo = { ...raw, name: cleanBusinessName(raw.name), category: detectNiche(raw.name, raw.category) };
   const [view, setView] = useState<View>("home");
