@@ -8,6 +8,8 @@ export const demoSchema = z.object({
   headline: z.string().trim().min(2).max(200), description: z.string().trim().min(2).max(1000),
   placeId: z.string().regex(/^[A-Za-z0-9_-]{5,300}$/).optional(),
   expiresInDays: z.number().int().min(1).max(365).optional(),
+  /** Serviços reais colhidos do site atual do negócio (modo site refeito). Sem eles, a demo usa o catálogo ilustrativo do ramo. */
+  services: z.array(z.string().trim().min(2).max(80)).max(12).optional(),
 });
 export type GoogleReview = { author: string; rating: number; text: string; when: string };
 export type DemoGoogle = { google_rating?: number | null; google_rating_count?: number | null; google_reviews?: unknown };
@@ -87,6 +89,29 @@ export function demoPhoneLink(phone: string) {
 export function demoWhatsAppShare(phone: string, name: string, link: string, expiresAt?: string | null) {
   const until = expiresAt && Number.isFinite(Date.parse(expiresAt)) ? ` O link fica no ar até ${new Date(expiresAt).toLocaleDateString("pt-BR")}.` : "";
   const text = encodeURIComponent(`Olá! Preparei uma ideia de site para ${name}, sem compromisso: ${link}${until}`);
+  const contact = demoPhoneLink(phone);
+  return contact ? `${contact}?text=${text}` : `https://wa.me/?text=${text}`;
+}
+
+/** Contexto do modo "site refeito" (Serviço urgente): o negócio já tem site e a demonstração é a versão nova pronta pra mostrar. */
+export const REDESIGN_CONTEXT_KEY = "site-demo-redesign";
+export const redesignContextSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  website: z.string().trim().min(4).max(300),
+  pitch: z.string().trim().min(2).max(200),
+});
+export type RedesignContext = z.infer<typeof redesignContextSchema>;
+
+/** Texto da mensagem do modo site refeito (versão nova pronta). Usado no WhatsApp e no envio pelo formulário do site atual. */
+export function demoRedesignMessage(name: string, link: string, pitch: string, expiresAt?: string | null) {
+  const until = expiresAt && Number.isFinite(Date.parse(expiresAt)) ? ` O link fica no ar até ${new Date(expiresAt).toLocaleDateString("pt-BR")}.` : "";
+  const reason = pitch.trim() || "tem problemas que afastam clientes";
+  return `Olá, ${name}! Vi que o site de vocês ${reason}, então montei uma versão nova pra mostrar como ele pode ficar, sem compromisso: ${link}${until}`;
+}
+
+/** Mensagem de envio quando a demonstração é a versão nova de um site que já existe (modo site refeito). O envio é sempre manual, pelo vendedor. */
+export function demoRedesignWhatsAppShare(phone: string, name: string, link: string, pitch: string, expiresAt?: string | null) {
+  const text = encodeURIComponent(demoRedesignMessage(name, link, pitch, expiresAt));
   const contact = demoPhoneLink(phone);
   return contact ? `${contact}?text=${text}` : `https://wa.me/?text=${text}`;
 }

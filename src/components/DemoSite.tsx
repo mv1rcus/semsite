@@ -57,7 +57,14 @@ export function DemoSite({ demo: raw, layout: forced }: { demo: Demonstration & 
   const place = demo.address.trim() ? demo.address : city ? `Atendimento em ${city} e região` : "Atendimento na sua região";
   const cover = demonstrationPhoto(demo.category);
   const catalog = demoCatalog(demo.category, sector);
-  const items = catalog.items as Item[];
+  // Modo site refeito: com serviços reais colhidos do site atual, eles viram os itens
+  // da demo (sem preço inventado; preço só sai do catálogo ilustrativo, que já tem aviso).
+  const items = (raw.services?.length
+    ? raw.services.slice(0, 8).map((title, i) => {
+        const base = catalog.items[i % catalog.items.length];
+        return { title, text: "Consulte valores e disponibilidade.", ...(base?.photo ? { photo: base.photo } : {}) };
+      })
+    : catalog.items) as Item[];
   const contact = demoPhoneLink(demo.phone);
   const [urlLayout, setUrlLayout] = useState<LayoutId | null>(null);
   useEffect(() => { const m = new URLSearchParams(window.location.search).get("modelo"); if (isLayoutId(m)) setUrlLayout(m); }, []);
