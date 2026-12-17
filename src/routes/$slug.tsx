@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { demoQuery } from "@/lib/demo-query";
+import { withRetry } from "@/lib/retry";
 import { DEMO_SLUG_RE } from "@/lib/demonstrations";
 import { getDemonstrationIdBySlug } from "@/lib/demonstrations.functions";
 import { DemoSite } from "@/components/DemoSite";
@@ -9,7 +10,7 @@ import { DemoExpired } from "@/components/DemoExpired";
 export const Route = createFileRoute("/$slug")({
   loader: async ({ params, context }) => {
     if (!DEMO_SLUG_RE.test(params.slug)) throw notFound();
-    const id = await getDemonstrationIdBySlug({ data: { slug: params.slug } });
+    const id = await withRetry(() => getDemonstrationIdBySlug({ data: { slug: params.slug } }));
     if (!id) throw notFound();
     const demo = await context.queryClient.ensureQueryData(demoQuery(id));
     if (!demo) throw notFound();

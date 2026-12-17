@@ -27,10 +27,12 @@ function Diagnostico() {
   const [city, setCity] = useState("");
   const [running, setRunning] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [device, setDevice] = useState<{ ua: string; online: boolean; net: string } | null>(null);
   const started = useRef(false);
 
-  const ua = navigator.userAgent;
-  const conn = (navigator as { connection?: { effectiveType?: string } }).connection;
+  const ua = device?.ua ?? "lendo no aparelho…";
+  const net = device?.net ?? "?";
+  const online = device == null ? "?" : String(device.online);
 
   async function run() {
     setRunning(true);
@@ -67,6 +69,8 @@ function Diagnostico() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    const conn = (navigator as { connection?: { effectiveType?: string } }).connection;
+    setDevice({ ua: navigator.userAgent, online: navigator.onLine, net: conn?.effectiveType ?? "?" });
     void run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -74,7 +78,7 @@ function Diagnostico() {
   const summary = [
     `Diagnóstico SemSite ${new Date().toISOString()}`,
     `UA: ${ua}`,
-    `iOS: ${iosVersion(ua) ?? "?"} | online: ${navigator.onLine} | rede: ${conn?.effectiveType ?? "?"}`,
+    `iOS: ${iosVersion(ua) ?? "?"} | online: ${online} | rede: ${net}`,
     ...results.map((r) => `${r.ok ? "OK " : "FALHOU"} | ${r.name} | ${r.ms}ms | ${r.detail}`),
     city ? `Feed trouxe: ${city}` : "",
   ].filter(Boolean).join("\n");
@@ -103,7 +107,7 @@ function Diagnostico() {
       </p>
       <div style={{ fontSize: 13, background: "#f4f4f5", borderRadius: 8, padding: 12, marginBottom: 16, wordBreak: "break-all" }}>
         <div>iOS detectado: <strong>{iosVersion(ua) ?? "não identificado"}</strong></div>
-        <div>Rede: {conn?.effectiveType ?? "?"} | online: {String(navigator.onLine)}</div>
+        <div>Rede: {net} | online: {online}</div>
         <div style={{ marginTop: 6, color: "#555" }}>{ua}</div>
       </div>
       <ol style={{ paddingLeft: 20 }}>

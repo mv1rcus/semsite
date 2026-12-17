@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, MessageCircle, PanelsTopLeft, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
 import { getDiscoveryFeed } from "@/lib/discovery.functions";
+import { withRetry } from "@/lib/retry";
 import { detectNiche } from "@/lib/business-niche";
 import { isMobilePhone, phoneCallLink, type Lead } from "@/lib/leads";
 import { buildScript } from "@/lib/xray";
@@ -91,7 +92,7 @@ function ServicoUrgente() {
     setFeed(null);
     setEmpty(null);
     try {
-      const r = await fetchFeed({ data: { exclude, mode } });
+      const r = await withRetry(() => fetchFeed({ data: { exclude, mode } }));
       if (!r.ready) {
         setEmpty({ status: r.status, period: comparisonLabel(r.previousGeneratedAt, r.generatedAt) });
         return;
