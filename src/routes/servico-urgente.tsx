@@ -7,6 +7,8 @@ import { withRetry } from "@/lib/retry";
 import { isUrgentContactsChange, readUrgentContacts, setUrgentContact } from "@/lib/urgent-contacts";
 import { detectFeedNiche } from "@/lib/business-niche";
 import { isMobilePhone, type Lead } from "@/lib/leads";
+import { dailyUrgentLeads } from "@/lib/urgent-daily";
+import { UrgentDailyList } from "@/components/UrgentDailyList";
 import { VERDICT_LABEL, type SiteVerdict } from "@/lib/site-audit";
 import { Button } from "@/components/ui/button";
 import { OceanScene } from "@/components/OceanScene";
@@ -87,6 +89,12 @@ function ServicoUrgente() {
   const [seen, setSeen] = useState<Record<FeedMode, string[]>>({ all: [], weekly: [] });
   const [contacts, setContacts] = useState<Set<string>>(() => new Set());
   const [contactError, setContactError] = useState<string | null>(null);
+  const [today, setToday] = useState(() => dateLabel(new Date().toISOString()));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(dateLabel(new Date().toISOString())), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     function loadContacts() {
@@ -208,6 +216,7 @@ function ServicoUrgente() {
 
         {feed && !loading && (
           <>
+            {mode === "all" && <UrgentDailyList leads={dailyUrgentLeads(feed.leads, contacts)} city={`${feed.city.name}, ${feed.city.uf}`} day={today} auditDay={dateLabel(feed.checkedAt)} canReportNewOutages={feed.canReportNewOutages} />}
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
                 {mode === "weekly" ? <>
@@ -229,7 +238,7 @@ function ServicoUrgente() {
                 const seal = SEAL_CLASS[l.audit.verdict];
                 const hasLayoutIssue = l.audit.verdict === "bad" && l.audit.reasons.some((reason) => reason.startsWith("Layout no celular:"));
                 return (
-                  <article key={l.id} className="glass flex min-w-0 flex-col rounded-lg p-5 transition-colors hover:border-primary/50">
+                  <article key={l.id} id={`urgente-${l.id}`} tabIndex={-1} className="glass flex min-w-0 scroll-mt-16 flex-col rounded-lg p-5 transition-colors hover:border-primary/50">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="min-w-0 break-words text-lg font-bold">{l.name}</h3>
                       <span className={`flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold ${seal}`}>

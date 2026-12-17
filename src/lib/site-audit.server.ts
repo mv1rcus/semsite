@@ -200,9 +200,10 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   const age = Date.now() - generatedAt;
   const stats = { totals: manifest.totals, generatedAt: manifest.generatedAt };
   const inventory = Object.entries(manifest.cities);
-  if (weekly && (!versionedRunId || !comparison || comparison.previousRunId === versionedRunId
-    || manifest.expectedCities !== inventory.length || inventory.some(([, c]) => c.newThisWeek === undefined)
-    || !(Date.parse(comparison.previousGeneratedAt) < generatedAt) || !(age >= 0 && age < 7 * 86400000))) {
+  const hasRecentComparison = Boolean(versionedRunId && comparison && comparison.previousRunId !== versionedRunId
+    && manifest.expectedCities === inventory.length && inventory.every(([, c]) => c.newThisWeek !== undefined)
+    && Date.parse(comparison.previousGeneratedAt) < generatedAt && age >= 0 && age < 7 * 86400000);
+  if (weekly && !hasRecentComparison) {
     return { ready: false as const, status: 'awaiting-comparison' as const, ...stats };
   }
   const eligible = inventory.filter(([, c]) => weekly
@@ -267,6 +268,7 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   }
   if (!city) throw new Error('Não foi possível carregar a varredura agora. Tente novamente em instantes.');
   const base = AUDIT_BASE();
+  const canReportNewOutages = hasRecentComparison && city.auditRunId === versionedRunId;
   // Site ruim (negócio vivo) vem primeiro: quem tá fora do ar pode ser empresa
   // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.
   const leads = feedLeadsOf(city, weekly).slice(0, FEED_SIZE)
@@ -274,6 +276,9 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
       website: l.website,
       weeklyEvidence: weekly ? l.weeklyEvidence : undefined,
+      newOutageStatus: (canReportNewOutages && l.newThisWeek === true && l.verdict === 'down')
+        ? l.weeklyEvidence === 'http-404' ? 404 as const : l.weeklyEvidence === 'http-410' ? 410 as const : null
+        : null,
       shot: l.shot ? `${base}${l.shot}` : null,
       audit: { score: l.score, verdict: l.verdict, reasons: l.reasons, ms: l.ms, checkedAt: city.checkedAt },
     }));
@@ -281,6 +286,7 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
     ready: true as const,
     city: { id, name: city.name, uf: city.uf },
     checkedAt: city.checkedAt,
+    canReportNewOutages,
     generatedAt: manifest.generatedAt,
     previousGeneratedAt: weekly ? comparison?.previousGeneratedAt : undefined,
     totals: manifest.totals,

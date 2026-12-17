@@ -44,6 +44,20 @@ describe('filtro semanal do Serviço urgente', () => {
     const { discoveryFeed } = await mockedFeed();
     expect(await discoveryFeed([], 'weekly')).toMatchObject({ ready: true, previousGeneratedAt: previous, leads: [{ id: 'ovt:test', weeklyEvidence: 'http-404' }] });
   });
+  it('exposes only evidence-backed new outages in the general feed', async () => {
+    const { discoveryFeed } = await mockedFeed();
+    expect(await discoveryFeed([])).toMatchObject({ ready: true, canReportNewOutages: true, leads: [
+      { id: 'ovt:test', newOutageStatus: 404 },
+      { id: 'ovt:timeout', newOutageStatus: null },
+    ] });
+  });
+  it('does not report a new outage without a complete or fresh comparison', async () => {
+    const first = await mockedFeed({ legacy: true });
+    expect(await first.discoveryFeed([])).toMatchObject({ canReportNewOutages: false, leads: [{ newOutageStatus: null }, { newOutageStatus: null }] });
+    const second = await mockedFeed();
+    vi.setSystemTime(new Date('2026-12-29T14:00:00Z'));
+    expect(await second.discoveryFeed([])).toMatchObject({ canReportNewOutages: false, leads: [{ newOutageStatus: null }, { newOutageStatus: null }] });
+  });
   it('does not claim no changes without a recent comparison', async () => {
     const { discoveryFeed, fetch } = await mockedFeed({ newCount: 0 });
     expect(await discoveryFeed([], 'weekly')).toMatchObject({ ready: false, status: 'weekly-empty', previousGeneratedAt: previous });
