@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, Phone, RefreshCw, Siren, X } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, Globe, Loader2, MapPin, Phone, RefreshCw, Siren, X } from "lucide-react";
 import { getDiscoveryFeed } from "@/lib/discovery.functions";
 import { withRetry } from "@/lib/retry";
+import { isUrgentContactsChange, readUrgentContacts, setUrgentContact } from "@/lib/urgent-contacts";
 import { detectFeedNiche } from "@/lib/business-niche";
 import { isMobilePhone, type Lead } from "@/lib/leads";
 import { VERDICT_LABEL, type SiteVerdict } from "@/lib/site-audit";
@@ -84,6 +85,30 @@ function ServicoUrgente() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<FeedMode, string[]>>({ all: [], weekly: [] });
+  const [contacts, setContacts] = useState<Set<string>>(() => new Set());
+  const [contactError, setContactError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function loadContacts() {
+      try { setContacts(readUrgentContacts(window.localStorage)); }
+      catch { setContacts(new Set()); }
+    }
+    function syncContacts(event: StorageEvent) {
+      if (isUrgentContactsChange(event.key)) loadContacts();
+    }
+    loadContacts();
+    window.addEventListener("storage", syncContacts);
+    return () => window.removeEventListener("storage", syncContacts);
+  }, []);
+
+  function changeContact(id: string, contacted: boolean) {
+    try {
+      setContacts(setUrgentContact(window.localStorage, id, contacted));
+      setContactError(null);
+    } catch {
+      setContactError(id);
+    }
+  }
 
   const load = useCallback(async (exclude: string[] = []) => {
     setLoading(true);
@@ -200,6 +225,7 @@ function ServicoUrgente() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {feed.leads.map((l) => {
                 const lead = toLead(l);
+                const contacted = contacts.has(l.id);
                 const seal = SEAL_CLASS[l.audit.verdict];
                 const hasLayoutIssue = l.audit.verdict === "bad" && l.audit.reasons.some((reason) => reason.startsWith("Layout no celular:"));
                 return (
@@ -227,12 +253,27 @@ function ServicoUrgente() {
                     </ul>
                     <p className="mt-2 flex gap-1.5 break-words text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" />{l.address}</p>
                     {l.phone && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-4 shrink-0" />{l.phone}<span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isMobilePhone(lead) ? "bg-whatsapp/15 text-whatsapp" : "bg-muted text-muted-foreground"}`}>{isMobilePhone(lead) ? "Celular (WhatsApp)" : "Fixo"}</span></p>}
-</article>
+                    <div className="mt-auto pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className={contacted ? "min-h-10 w-full border-emerald-500/40 bg-emerald-500/10" : "min-h-10 w-full"}
+                        aria-label={contacted ? `Desfazer marcação de contato: ${l.name}` : `Marcar como contatado: ${l.name}`}
+                        onClick={() => changeContact(l.id, !contacted)}
+                      >
+                        <Check aria-hidden="true" className={contacted ? "text-emerald-400" : "text-muted-foreground"} />
+                        {contacted ? <>Contatado <span className="text-muted-foreground">· Desfazer</span></> : "Marcar como contatado"}
+                      </Button>
+                      {contactError === l.id && <p role="alert" className="mt-2 text-xs text-destructive">Não foi possível salvar a marcação neste navegador.</p>}
+                    </div>
+                  </article>
                 );
               })}
             </div>
             <p className="mt-6 text-xs text-muted-foreground">
-              O robô testa a página inicial toda semana. A nota é uma triagem automática: abra o site no celular pra confirmar antes de abordar. Sites que bloqueiam o teste não entram na lista.
+              A marcação “Contatado” fica salva só neste navegador e não envia mensagem.
+              {" "}O robô testa a página inicial toda semana. A nota é uma triagem automática: abra o site no celular pra confirmar antes de abordar. Sites que bloqueiam o teste não entram na lista.
               {" "}{feed.citiesCovered.toLocaleString("pt-BR")} cidades na varredura · dados abertos da <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer" className="underline">Overture Maps</a>.
             </p>
           </>
