@@ -48,6 +48,12 @@ const manifestSchema = z.object({
 
 const MAX_COMPRESSED = 32 * 1024 * 1024;
 const MAX_DECODED = 64 * 1024 * 1024;
+// Plano Free do Workers mata o request se o parse estourar o limite de CPU: arquivo
+// de cidade grande demais é pulado em vez de derrubar o feed inteiro (erro 1102).
+const MAX_FEED_CITY_COMPRESSED = 2 * 1024 * 1024;
+const OVERSIZED_TTL = 30 * 60 * 1000;
+const oversizedCities = new Map<string, number>();
+class CityTooLargeError extends Error {}
 const TTL = 30 * 60 * 1000;
 const cache = new Map<string, { value: unknown; expires: number }>();
 const pending = new Map<string, Promise<unknown>>();
@@ -91,6 +97,7 @@ export function getAuditCity(id: string, auditRunId?: string): Promise<AuditCity
   if (!/^\d{7}$/.test(id)) throw new Error('Cidade da varredura inválida.');
   return cached(`city:${id}:${auditRunId ?? "legacy"}`, async () => {
     const raw = await bytes(`${AUDIT_BASE()}cities/${id}.json.gz`, MAX_COMPRESSED);
+    if (raw.length > MAX_FEED_CITY_COMPRESSED) throw new CityTooLargeError();
     const decoded = raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw, { maxOutputLength: MAX_DECODED }) : raw;
     if (decoded.length > MAX_DECODED) throw new Error('Arquivo da varredura acima do limite seguro.');
     const city = cityFileSchema.parse(JSON.parse(decoded.toString('utf8')));
@@ -152,8 +159,6 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
     pick -= weight(entry[1]);
     if (pick <= 0) { chosen = entry; break; }
   }
-  let [id] = chosen;
-  let city = await getAuditCity(id, versionedRunId);
   const selectable = (l: AuditCity['leads'][number]) => !isPublicEntity(l)
     && !(l.cat && NON_LEAD_CATS.has(l.cat))
     && !NON_LEAD_NAME.test(l.n)
@@ -162,15 +167,31 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
     && (!weekly || (l.newThisWeek === true && (l.verdict === 'down'
       ? l.weeklyEvidence === 'http-404' || l.weeklyEvidence === 'http-410'
       : l.weeklyEvidence === 'tls-certificate' || l.weeklyEvidence === 'structural-quality')));
-  const attempted = new Set([id]);
-  // Cidade dominada por órgãos públicos pode ficar sem leads depois do filtro: tenta a próxima.
-  for (let attempt = 0; attempt < 3 && city.leads.filter(selectable).length < (weekly ? 1 : MIN_BAD_LEADS); attempt++) {
+  const attempted = new Set<string>();
+  // Tenta uma cidade: arquivo grande demais ou geração trocada pula pra próxima;
+  // falha de leitura na fonte sobe rápido, como antes.
+  const tryCity = async (candidateId: string) => {
+    attempted.add(candidateId);
+    const markedAt = oversizedCities.get(candidateId);
+    if (markedAt && Date.now() - markedAt < OVERSIZED_TTL) return null;
+    try {
+      return await getAuditCity(candidateId, versionedRunId);
+    } catch (e) {
+      if (e instanceof CityTooLargeError) { oversizedCities.set(candidateId, Date.now()); return null; }
+      if (e instanceof Error && e.message.includes('sendo atualizada')) return null;
+      throw e;
+    }
+  };
+  let [id] = chosen;
+  let city = await tryCity(id);
+  // Cidade pulada ou sem leads depois do filtro: tenta a próxima.
+  for (let attempt = 0; attempt < 6 && (!city || city.leads.filter(selectable).length < (weekly ? 1 : MIN_BAD_LEADS)); attempt++) {
     const rest = candidates.filter(([other]) => !attempted.has(other));
     if (!rest.length) break;
     [id] = rest[Math.floor(Math.random() * rest.length)]!;
-    attempted.add(id);
-    city = await getAuditCity(id, versionedRunId);
+    city = await tryCity(id);
   }
+  if (!city) throw new Error('Não foi possível carregar a varredura agora. Tente novamente em instantes.');
   const base = AUDIT_BASE();
   // Site ruim (negócio vivo) vem primeiro: quem tá fora do ar pode ser empresa
   // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.

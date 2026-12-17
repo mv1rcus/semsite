@@ -87,6 +87,33 @@ describe('filtro semanal do Serviço urgente', () => {
   });
   it('rejects a different per-city generation instead of showing mismatched results', async () => {
     const { discoveryFeed } = await mockedFeed({ runMismatch: true });
-    await expect(discoveryFeed([], 'weekly')).rejects.toThrow('A varredura está sendo atualizada');
+    await expect(discoveryFeed([], 'weekly')).rejects.toThrow('Não foi possível carregar a varredura agora');
+  });
+
+  it('pula cidade com arquivo grande demais em vez de derrubar o feed', async () => {
+    const { discoveryFeed, fetch } = await mockedFeed({ legacy: true });
+    const big = Buffer.alloc(2 * 1024 * 1024 + 10, 1);
+    (fetch as ReturnType<typeof vi.fn>).mockImplementation(async (input: string) => {
+      if (input.endsWith('manifest.json')) return Response.json({
+        release: 'fixture', generatedAt: latest, totals: stats,
+        cities: {
+          '1111111': { name: 'Metrópole', uf: 'SP', worst: 1, ...stats, bad: 99, down: 99 },
+          [id]: { name: 'Juiz de Fora', uf: 'MG', worst: 5, ...stats },
+        },
+      });
+      if (input.includes('1111111')) return new Response(new Uint8Array(big));
+      return Response.json({
+        id, name: 'Juiz de Fora', uf: 'MG', checkedAt: latest,
+        leads: [
+          { id: 'ovt:a', n: 'A', cat: 'auto_repair', phone: null, address: '', website: 'https://a.example', score: 5, verdict: 'down', reasons: ['HTTP 404'], ms: 300 },
+          { id: 'ovt:b', n: 'B', cat: 'bakery', phone: null, address: '', website: 'https://b.example', score: 4, verdict: 'bad', reasons: ['Lento'], ms: 500 },
+          { id: 'ovt:c', n: 'C', cat: 'pet', phone: null, address: '', website: 'https://c.example', score: 3, verdict: 'bad', reasons: ['Sem HTTPS'], ms: 400 },
+        ],
+      });
+    });
+    // A cidade grande tem peso muito maior (bad*2+down), então é sorteada primeiro.
+    const feed = await discoveryFeed([]);
+    expect(feed.ready && feed.city.id).toBe(id);
+    expect(feed.ready && feed.leads.length).toBe(3);
   });
 });
