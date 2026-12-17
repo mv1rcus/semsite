@@ -51,6 +51,7 @@ const SEAL_CLASS: Record<SiteVerdict, string> = {
 
 function ShotImage({ src, name, down }: { src: string | null; name: string; down?: boolean }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   if (!src || failed) {
     return (
       <div className="flex h-40 items-center justify-center rounded-md border border-dashed border-border bg-muted/40 text-muted-foreground">
@@ -58,7 +59,13 @@ function ShotImage({ src, name, down }: { src: string | null; name: string; down
       </div>
     );
   }
-  return <img src={src} alt={`Print do site de ${name}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-40 w-full rounded-md border border-border object-cover object-top" />;
+  // O print gratuito pode levar ~20s na primeira geração: mostra o estado em vez de um buraco vazio.
+  return (
+    <div className="relative h-40 w-full overflow-hidden rounded-md border border-border bg-muted/40">
+      {!loaded && <span className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-4 animate-spin" />Carregando print…</span>}
+      <img src={src} alt={`Print do site de ${name}`} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} className="h-40 w-full object-cover object-top" />
+    </div>
+  );
 }
 
 // Prévia real do site quando a varredura não trouxe print: miniatura gratuita do
