@@ -9,7 +9,6 @@ const KIND: Record<string, string> = {
 };
 
 export function SystemView({ s, run }: { s: SystemInfo; run: () => void }) {
-  const pct = Math.min(100, Math.round((s.emails.today / s.emails.limit) * 100));
   return (
     <div className="mt-2">
       <div className="mt-2 flex items-center justify-between"><p className="text-xs text-muted-foreground">Atualizado em {fmt(s.generatedAt)}</p><button className="text-sm text-primary underline" onClick={run}>Atualizar</button></div>
@@ -23,12 +22,13 @@ export function SystemView({ s, run }: { s: SystemInfo; run: () => void }) {
           ))}
         </ul>
       </section>
-      <section className="mt-6"><h2 className="font-display text-xl tracking-wide">E-mails enviados</h2>
+      <section className="mt-6"><h2 className="font-display text-xl tracking-wide">E-mails registrados</h2>
         <div className="app-card mt-2 p-4">
-          <p className="text-sm text-muted-foreground">Hoje</p>
-          <p className="font-display text-3xl text-primary">{s.emails.today} <span className="text-base text-muted-foreground">de {s.emails.limit}</span></p>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={`${pct}% do limite diário`}><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
+          <p className="text-sm text-muted-foreground">Hoje, no SemSite</p>
+          <p className="font-display text-3xl text-primary">{s.emails.today}</p>
           <p className="mt-2 text-xs text-muted-foreground">Últimos 7 dias: {s.emails.last7}{s.emails.byKindToday.length > 0 && ` · Hoje: ${s.emails.byKindToday.map((k) => `${KIND[k.kind] ?? k.kind} (${k.count})`).join(", ")}`}</p>
+          <p className="mt-2 text-xs text-muted-foreground">A contagem usa os últimos 300 registros do SemSite. Não inclui confirmações de cadastro nem garante entrega.</p>
+          {s.emails.provider === "brevo" && <p className="mt-2 text-xs text-muted-foreground">Plano gratuito do Brevo: 300 envios por dia, compartilhados entre o SemSite e os e-mails de cadastro e recuperação. Consulte o Brevo para ver a quota restante e as entregas.</p>}
         </div>
         {!s.emails.hasDetails && <p className="mt-2 text-xs text-muted-foreground">Destinatário e assunto aparecem só nos e-mails enviados depois que a coluna nova for criada no banco.</p>}
         {s.emails.rows.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nenhum e-mail registrado ainda.</p> : (
