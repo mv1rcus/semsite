@@ -9,10 +9,10 @@ export const Route = createFileRoute("/")({
   headers: () => ({ "cache-control": "public, max-age=300, stale-while-revalidate=600" }),
   head: () => ({
     meta: [
-      { title: "SemSite | Encontre seus próximos clientes" },
-      { name: "description", content: "Ache negócios sem site, mostre o site pronto e feche a venda pelo WhatsApp. Tudo num lugar só." },
-      { property: "og:title", content: "SemSite — Ache, mostre o site pronto e feche" },
-      { property: "og:description", content: "Ache negócios sem site, mostre o site pronto e feche a venda pelo WhatsApp." },
+      { title: "SemSite | Encontre clientes sem site — 100% grátis" },
+      { name: "description", content: "Ache negócios sem site, mostre o site pronto e feche a venda pelo WhatsApp. Buscas sem limite, demonstrações e análise: tudo grátis, sem plano pago." },
+      { property: "og:title", content: "SemSite — Ache, mostre o site pronto e feche (grátis)" },
+      { property: "og:description", content: "Ache negócios sem site, mostre o site pronto e feche a venda pelo WhatsApp. Buscas sem limite, demonstrações e análise: tudo grátis, sem plano pago." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

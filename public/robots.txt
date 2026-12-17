@@ -2,3 +2,5 @@ User-agent: *
 Disallow: /vitrine/
 Disallow: /api/
 Allow: /
+
+Sitemap: https://semsite.lovable.app/sitemap.xml
