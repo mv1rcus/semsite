@@ -18,7 +18,7 @@ export const Route = createFileRoute("/servico-urgente")({
   head: () => ({
     meta: [
       { title: "SemSite | Serviço urgente — sites com problema" },
-      { name: "description", content: "Negócios com site fora do ar, sem HTTPS, que não abre no celular ou desatualizado, encontrados pela varredura semanal do SemSite. Leads prontos para oferecer um site refeito." },
+      { name: "description", content: "Negócios com site fora do ar, problemas de segurança ou sinais de layout ruim no celular, encontrados pela varredura semanal do SemSite." },
     ],
   }),
   component: ServicoUrgente,
@@ -126,7 +126,7 @@ function ServicoUrgente() {
           <div>
             <p className="kicker-pill mb-3"><span className="pulse-dot" />Varredura semanal</p>
             <h1 className="font-display text-5xl leading-[0.92] tracking-wide sm:text-6xl">Serviço <span className="text-gradient-primary">urgente.</span></h1>
-            <p className="mt-3 text-sm text-muted-foreground sm:text-base">O robô testou os sites dos negócios e separou os piores pra você refazer. Uma cidade por vez, do pior pro melhor.</p>
+            <p className="mt-3 text-sm text-muted-foreground sm:text-base">Encontre negócios com site fora do ar, problemas de segurança ou sinais de layout ruim no celular. Uma cidade por vez.</p>
           </div>
         </div>
 
@@ -201,12 +201,13 @@ function ServicoUrgente() {
               {feed.leads.map((l) => {
                 const lead = toLead(l);
                 const seal = SEAL_CLASS[l.audit.verdict];
+                const hasLayoutIssue = l.audit.verdict === "bad" && l.audit.reasons.some((reason) => reason.startsWith("Layout no celular:"));
                 return (
                   <article key={l.id} className="glass flex min-w-0 flex-col rounded-lg p-5 transition-colors hover:border-primary/50">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="min-w-0 break-words text-lg font-bold">{l.name}</h3>
                       <span className={`flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold ${seal}`}>
-                        <Siren className="size-3" />{l.weeklyEvidence === "http-404" || l.weeklyEvidence === "http-410" ? "Página indisponível" : VERDICT_LABEL[l.audit.verdict]}
+                        <Siren className="size-3" />{l.weeklyEvidence === "http-404" || l.weeklyEvidence === "http-410" ? "Página indisponível" : hasLayoutIssue ? "Layout no celular" : VERDICT_LABEL[l.audit.verdict]}
                       </span>
                     </div>
                     <p className="text-xs uppercase tracking-wide text-primary">{detectFeedNiche(l.name, l.category)}</p>
@@ -231,7 +232,7 @@ function ServicoUrgente() {
               })}
             </div>
             <p className="mt-6 text-xs text-muted-foreground">
-              O robô testa a página inicial de cada site toda semana (nota de primeira peneira, não auditoria completa). Sites que bloqueiam teste automático não entram na lista.
+              O robô testa a página inicial toda semana. A nota é uma triagem automática: abra o site no celular pra confirmar antes de abordar. Sites que bloqueiam o teste não entram na lista.
               {" "}{feed.citiesCovered.toLocaleString("pt-BR")} cidades na varredura · dados abertos da <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer" className="underline">Overture Maps</a>.
             </p>
           </>
