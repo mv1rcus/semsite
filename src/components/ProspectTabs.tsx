@@ -85,7 +85,7 @@ export function ProspectTabs({ active }: { active: ProspectTabKey }) {
 
   const item = (isActive: boolean) => `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-base transition-colors ${isActive ? "menu-item-active" : "text-foreground hover:bg-muted"}`;
   const close = () => setOpen(false);
-  const iconBtn = (isActive: boolean) => `relative flex size-9 items-center justify-center rounded-full transition-colors ${isActive ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
+  const iconBtn = (isActive: boolean) => `web-glass-button relative flex size-9 items-center justify-center rounded-full transition-colors ${isActive ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
   return (
     <header ref={barRef} className="app-bar fixed inset-x-0 top-0 z-40">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2">
@@ -117,8 +117,8 @@ export function ProspectTabs({ active }: { active: ProspectTabKey }) {
           </SheetContent>
         </Sheet>
         <div className="flex shrink-0 items-center gap-1">
-          <Link to="/notificacoes" aria-label="Notificações" className={iconBtn(active === "notifications")}><Bell className="size-5" />{dot(unread.n)}</Link>
-          <Link to="/mensagens" aria-label="Bate-papo" className={iconBtn(active === "dm")}><Send className="size-5" />{dot(unread.dm)}</Link>
+          <Link to="/notificacoes" aria-label="Notificações" aria-current={active === "notifications" ? "page" : undefined} className={iconBtn(active === "notifications")}><Bell className="size-5" />{dot(unread.n)}</Link>
+          <Link to="/mensagens" aria-label="Bate-papo" aria-current={active === "dm" ? "page" : undefined} className={iconBtn(active === "dm")}><Send className="size-5" />{dot(unread.dm)}</Link>
           <Link to="/perfil" aria-label="Meu perfil" className={`ml-1 flex size-9 items-center justify-center overflow-hidden rounded-full bg-muted ring-2 transition-shadow ${active === "profile" ? "ring-primary" : "ring-primary/60"}`}>
             {avatar ? <img src={avatar} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /> : <UserRound className="size-5" />}
           </Link>

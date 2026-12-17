@@ -43,7 +43,7 @@ function Login() {
           <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-4 text-sm font-semibold">
             <a href="#catalogo" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Demonstrações</a>
             <a href="#como-funciona" className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">Como funciona</a>
-            <button type="button" onClick={() => setEmailAuth(true)} className="rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary">Entrar</button>
+            <button type="button" onClick={() => setEmailAuth(true)} className="web-glass-button rounded-full border border-border px-5 py-2 transition-colors hover:border-primary/60 hover:text-primary">Entrar</button>
           </nav>
         </div>
       </header>
@@ -55,8 +55,8 @@ function Login() {
             <p className="kicker-pill"><span className="pulse-dot" />/ DO PRIMEIRO CONTATO À DEMONSTRAÇÃO</p>
             <h1 className="mt-3 font-display text-6xl leading-[0.9] sm:text-7xl">Encontre quem<br /><span className="text-gradient-primary">precisa de site.</span></h1>
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">Ache o negócio, mostre o site pronto e feche pelo WhatsApp. Do primeiro contato à demonstração pronta.</p>
-            <button type="button" onClick={() => setEmailAuth(true)} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>
-            <button type="button" onClick={() => navigate({ to: "/buscar" })} className="mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary">Usar sem conta</button>
+            <button type="button" onClick={() => setEmailAuth(true)} className="web-glass-button mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold transition-colors hover:border-primary/60 hover:text-primary">Entrar ou criar conta com e-mail</button>
+            <button type="button" onClick={() => navigate({ to: "/buscar" })} className="web-glass-button mt-3 w-full max-w-md rounded-2xl border border-border px-5 py-3 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary">Usar sem conta</button>
             <p className="mt-6 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.2em] text-muted-foreground"><Lock className="size-3.5 text-primary" /> ACESSO SEGURO COM E-MAIL</p>
             <p className="mt-3 text-xs text-muted-foreground">Ao continuar, você concorda com os <Link to="/termos" className="underline hover:text-foreground">Termos de Uso</Link> e a <Link to="/privacidade" className="underline hover:text-foreground">Política de Privacidade</Link>.</p>
           </section>
