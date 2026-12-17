@@ -246,7 +246,7 @@ function Buscar() {
           </div>
 
 
-          <Button type="submit" size="lg" disabled={loading} className="cta-primary h-14 min-w-0 rounded-2xl pl-5 pr-2 text-base font-extrabold sm:col-span-2">
+          <Button type="submit" size="lg" disabled={loading} className="cta-primary web-glass-primary h-14 min-w-0 rounded-2xl pl-5 pr-2 text-base font-extrabold sm:col-span-2">
             {loading ? <Loader2 className="size-5 animate-spin" /> : <Search className="size-5" />}
             <span className="min-w-0 whitespace-normal break-words">{loading ? "Buscando clientes…" : "Encontrar clientes sem site"}</span>
             {!loading && <span className="cta-arrow"><ArrowUpRight className="size-5" /></span>}
