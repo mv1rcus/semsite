@@ -2,12 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAdmin } from "@/lib/admin-auth";
 
-const DAILY_LIMIT = 80; // teto de e-mails por dia do relay (Apps Script da semsiteapp)
+import { describeAdminEmail, type AdminEmailProvider } from "@/lib/admin-email-status";
 
 export type EmailRow = { key: string; kind: string; to: string | null; subject: string | null; at: string };
 export type SystemInfo = {
   generatedAt: string;
-  emails: { today: number; limit: number; last7: number; byKindToday: { kind: string; count: number }[]; rows: EmailRow[]; hasDetails: boolean };
+  emails: { today: number; provider: AdminEmailProvider; last7: number; byKindToday: { kind: string; count: number }[]; rows: EmailRow[]; hasDetails: boolean };
   health: { name: string; ok: boolean; detail: string }[];
 };
 
@@ -43,13 +43,12 @@ async function compute(): Promise<SystemInfo> {
   for (const r of todayRows) byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1);
   const last7 = all.filter((r) => new Date(r.created_at).getTime() > now - 7 * 86400_000).length;
 
-  const relayOk = Boolean(process.env["MAIL_RELAY_URL"] && process.env["MAIL_RELAY_TOKEN"]);
-  health.push({ name: "Envio de e-mail (relay)", ok: relayOk, detail: relayOk ? "configurado" : "sem URL/token: e-mails não saem" });
-  health.push({ name: "Limite diário de e-mails", ok: todayRows.length < DAILY_LIMIT * 0.8, detail: `${todayRows.length} de ${DAILY_LIMIT} hoje` });
+  const { provider, health: emailHealth } = describeAdminEmail(process.env);
+  health.push(emailHealth);
 
   return {
     generatedAt: new Date().toISOString(),
-    emails: { today: todayRows.length, limit: DAILY_LIMIT, last7, byKindToday: [...byKind.entries()].map(([kind, count]) => ({ kind, count })), rows, hasDetails },
+    emails: { today: todayRows.length, provider, last7, byKindToday: [...byKind.entries()].map(([kind, count]) => ({ kind, count })), rows, hasDetails },
     health,
   };
 }
