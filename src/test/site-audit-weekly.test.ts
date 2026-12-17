@@ -90,6 +90,26 @@ describe('filtro semanal do Serviço urgente', () => {
     await expect(discoveryFeed([], 'weekly')).rejects.toThrow('Não foi possível carregar a varredura agora');
   });
 
+
+  it('usa o arquivo enxuto da mesma rodada sem baixar o arquivo cheio', async () => {
+    const { discoveryFeed, fetch } = await mockedFeed({ legacy: true });
+    (fetch as ReturnType<typeof vi.fn>).mockImplementation(async (input: string) => {
+      if (input.endsWith('feed/index.json')) return Response.json({ generatedAt: latest, cities: { [id]: { leads: 1 } } });
+      if (input.includes(`feed/${id}.json`)) return Response.json({
+        id, name: 'Juiz de Fora', uf: 'MG', checkedAt: latest, generatedAt: latest,
+        leads: [
+          { id: 'ovt:x', n: 'X', cat: 'auto_repair', phone: null, address: '', website: 'https://x.example', score: 2, verdict: 'bad', reasons: ['Lento'], ms: 900 },
+        ],
+      });
+      if (input.endsWith('manifest.json')) return Response.json({
+        release: 'fixture', generatedAt: latest, totals: stats,
+        cities: { [id]: { name: 'Juiz de Fora', uf: 'MG', worst: 5, ...stats } },
+      });
+      throw new Error('não devia baixar o arquivo cheio da cidade');
+    });
+    const feed = await discoveryFeed([]);
+    expect(feed.ready && feed.leads.map((l) => l.id)).toEqual(['ovt:x']);
+  });
   it('pula cidade com arquivo grande demais em vez de derrubar o feed', async () => {
     const { discoveryFeed, fetch } = await mockedFeed({ legacy: true });
     const big = Buffer.alloc(2 * 1024 * 1024 + 10, 1);

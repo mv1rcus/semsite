@@ -120,13 +120,78 @@ const NON_LEAD_NAME = /igreja|par[oó]quia|templo|congrega|minist[ée]rio|\bong\
 // O robô marca quando o site bloqueou o teste (proteção anti-robô): sem auditoria real, não vira card.
 const BLOCKED_REASON = /bloqueou o teste automático/;
 
-/** Mesmo site em dois cadastros (filial, nome antigo) vira um card só. */
-function siteHost(website: string): string {
-  return website.toLowerCase().replace(/^https?:\/\//, '').split('/')[0]!.replace(/^www\./, '');
+type AuditLead = AuditCity['leads'][number];
+
+/** Regra de exibição do feed: vale para o modo geral; o semanal exige evidência de novidade em cima dela. */
+export function selectFeedLead(l: AuditLead, weekly = false): boolean {
+  return !isPublicEntity(l)
+    && !(l.cat && NON_LEAD_CATS.has(l.cat))
+    && !NON_LEAD_NAME.test(l.n)
+    && !l.reasons.some((r) => MAINTENANCE_REASON.test(r) || BLOCKED_REASON.test(r))
+    && (l.verdict === 'down' || l.verdict === 'bad')
+    && (!weekly || (l.newThisWeek === true && (l.verdict === 'down'
+      ? l.weeklyEvidence === 'http-404' || l.weeklyEvidence === 'http-410'
+      : l.weeklyEvidence === 'tls-certificate' || l.weeklyEvidence === 'structural-quality')));
 }
 
-/** Escolhe uma cidade aleatória com peso nos piores quadros e devolve os piores sites dela. */
-export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 'all') {
+/** Mesmo site em dois cadastros (filial, nome antigo) vira um card só. */
+export function dedupeFeedLeads(leads: AuditLead[]): AuditLead[] {
+  const seenHosts = new Set<string>();
+  return leads.filter((l) => {
+    const host = l.website.toLowerCase().replace(/^https?:\/\//, '').split('/')[0]!.replace(/^www\./, '');
+    if (!host || seenHosts.has(host)) return false;
+    seenHosts.add(host);
+    return true;
+  });
+}
+
+/** Leads exibíveis de uma cidade: ruins (negócio vivo) primeiro, fora do ar depois. */
+export function feedLeadsOf(city: AuditCity, weekly: boolean): AuditLead[] {
+  const business = dedupeFeedLeads(city.leads.filter((l) => selectFeedLead(l, weekly)));
+  const down = business.filter((l) => l.verdict === 'down' && l.score !== null);
+  const bad = business.filter((l) => l.verdict === 'bad' && l.score !== null);
+  return [...bad, ...down];
+}
+
+// Arquivo enxuto pré-computado por cidade (feed/<id>.json): os piores leads já
+// filtrados + todos os novos da semana, gerado no repositório da varredura. Com ele
+// o worker não abre o arquivo completo da cidade (parse pesado que estourava o
+// limite de CPU do plano Free, erro 1102 — principalmente nas metrópoles).
+const feedFileSchema = z.object({
+  id: z.string(), name: z.string(), uf: z.string(), checkedAt: z.string(),
+  auditRunId: runIdSchema.optional(), generatedAt: z.string().optional(),
+  leads: cityFileSchema.shape.leads,
+});
+const feedIndexSchema = z.object({
+  generatedAt: z.string(), auditRunId: runIdSchema.optional(),
+  cities: z.record(z.string(), z.object({ leads: z.number().int().nonnegative() })),
+});
+
+function getFeedIndex(): Promise<z.infer<typeof feedIndexSchema> | null> {
+  return cached('feed-index', async () => {
+    try {
+      const res = await fetch(`${AUDIT_BASE()}feed/index.json`, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return null;
+      const parsed = feedIndexSchema.safeParse(await res.json());
+      return parsed.success ? parsed.data : null;
+    } catch { return null; }
+  });
+}
+
+function getFeedCityFile(id: string): Promise<z.infer<typeof feedFileSchema> | null> {
+  return cached(`feed-city:${id}`, async () => {
+    try {
+      const res = await fetch(`${AUDIT_BASE()}feed/${id}.json`, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return null;
+      const parsed = feedFileSchema.safeParse(await res.json());
+      return parsed.success && parsed.data.id === id ? parsed.data : null;
+    } catch { return null; }
+  });
+}
+
+/** Escolhe uma cidade aleatória com peso nos piores quadros e devolve os piores sites dela.
+ *  Com cityId (7 dígitos), força a cidade — usado em testes e links diretos. */
+export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 'all', cityId?: string) {
   const manifest = await getAuditManifest();
   const versionedRunId = manifest.weeklyFormat === 1 ? manifest.auditRunId : undefined;
   const weekly = mode === 'weekly';
@@ -146,32 +211,41 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   const seen = new Set(exclude);
   let candidates = eligible.filter(([id]) => !seen.has(id));
   if (!candidates.length) candidates = eligible;
-  if (!candidates.length) return {
+  if (!candidates.length && !cityId) return {
     ready: false as const, status: weekly ? 'weekly-empty' as const : 'not-ready' as const,
     previousGeneratedAt: weekly ? comparison?.previousGeneratedAt : undefined, ...stats,
   };
   // Peso maior para cidade com muito site ruim (negócio vivo), não só fora do ar.
   const weight = (c: AuditManifest['cities'][string]) => weekly ? (c.newThisWeek ?? 0) : c.bad * 2 + c.down;
-  const totalWeight = candidates.reduce((sum, [, c]) => sum + weight(c), 0);
-  let pick = Math.random() * totalWeight;
-  let chosen = candidates[0]!;
-  for (const entry of candidates) {
-    pick -= weight(entry[1]);
-    if (pick <= 0) { chosen = entry; break; }
+  let chosen = candidates[0];
+  if (cityId && manifest.cities[cityId]) {
+    chosen = [cityId, manifest.cities[cityId]!];
+  } else {
+    const totalWeight = candidates.reduce((sum, [, c]) => sum + weight(c), 0);
+    let pick = Math.random() * totalWeight;
+    for (const entry of candidates) {
+      pick -= weight(entry[1]);
+      if (pick <= 0) { chosen = entry; break; }
+    }
   }
-  const selectable = (l: AuditCity['leads'][number]) => !isPublicEntity(l)
-    && !(l.cat && NON_LEAD_CATS.has(l.cat))
-    && !NON_LEAD_NAME.test(l.n)
-    && !l.reasons.some((r) => MAINTENANCE_REASON.test(r) || BLOCKED_REASON.test(r))
-    && (l.verdict === 'down' || l.verdict === 'bad')
-    && (!weekly || (l.newThisWeek === true && (l.verdict === 'down'
-      ? l.weeklyEvidence === 'http-404' || l.weeklyEvidence === 'http-410'
-      : l.weeklyEvidence === 'tls-certificate' || l.weeklyEvidence === 'structural-quality')));
+
+  // Preferência: arquivo enxuto pré-computado da MESMA rodada publicada (feed/<id>.json,
+  // poucos KB). Se a rodada não bate com o manifesto (rebuild em andamento ou saiu
+  // incompleto), cai no arquivo cheio da cidade, com o limite de tamanho de segurança.
+  const feedIndex = await getFeedIndex();
+  const compactRound = feedIndex && feedIndex.generatedAt === manifest.generatedAt ? feedIndex : null;
+
   const attempted = new Set<string>();
   // Tenta uma cidade: arquivo grande demais ou geração trocada pula pra próxima;
   // falha de leitura na fonte sobe rápido, como antes.
-  const tryCity = async (candidateId: string) => {
+  const tryCity = async (candidateId: string): Promise<AuditCity | null> => {
     attempted.add(candidateId);
+    if (compactRound?.cities[candidateId]) {
+      const compact = await getFeedCityFile(candidateId);
+      if (compact && (!versionedRunId || !compact.auditRunId || compact.auditRunId === versionedRunId)) {
+        return compact as AuditCity;
+      }
+    }
     const markedAt = oversizedCities.get(candidateId);
     if (markedAt && Date.now() - markedAt < OVERSIZED_TTL) return null;
     try {
@@ -182,10 +256,10 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
       throw e;
     }
   };
-  let [id] = chosen;
+  let [id] = chosen!;
   let city = await tryCity(id);
-  // Cidade pulada ou sem leads depois do filtro: tenta a próxima.
-  for (let attempt = 0; attempt < 6 && (!city || city.leads.filter(selectable).length < (weekly ? 1 : MIN_BAD_LEADS)); attempt++) {
+  // Cidade pulada ou sem leads depois do filtro: tenta a próxima (não quando a cidade foi forçada).
+  for (let attempt = 0; !cityId && attempt < 6 && (!city || feedLeadsOf(city, weekly).length < (weekly ? 1 : MIN_BAD_LEADS)); attempt++) {
     const rest = candidates.filter(([other]) => !attempted.has(other));
     if (!rest.length) break;
     [id] = rest[Math.floor(Math.random() * rest.length)]!;
@@ -195,18 +269,7 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   const base = AUDIT_BASE();
   // Site ruim (negócio vivo) vem primeiro: quem tá fora do ar pode ser empresa
   // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.
-  // Órgão público não é lead (governo não compra site): sai do feed.
-  const business = city.leads.filter(selectable);
-  const seenHosts = new Set<string>();
-  const uniqueBusiness = business.filter((l) => {
-    const host = siteHost(l.website);
-    if (!host || seenHosts.has(host)) return false;
-    seenHosts.add(host);
-    return true;
-  });
-  const down = uniqueBusiness.filter((l) => l.verdict === 'down' && l.score !== null);
-  const bad = uniqueBusiness.filter((l) => l.verdict === 'bad' && l.score !== null);
-  const leads = [...bad, ...down].slice(0, FEED_SIZE)
+  const leads = feedLeadsOf(city, weekly).slice(0, FEED_SIZE)
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,
       website: l.website,
