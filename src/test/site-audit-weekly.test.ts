@@ -51,6 +51,23 @@ describe('filtro semanal do Serviço urgente', () => {
     vi.setSystemTime(new Date('2026-12-29T14:00:00Z'));
     expect(await discoveryFeed([], 'weekly')).toMatchObject({ ready: false, status: 'awaiting-comparison' });
   });
+
+  it('exclui sites em manutenção ou construção do feed', async () => {
+    const { discoveryFeed, fetch } = await mockedFeed({ legacy: true });
+    (fetch as ReturnType<typeof vi.fn>).mockImplementation(async (input: string) => Response.json(input.endsWith('manifest.json') ? {
+      release: 'fixture', generatedAt: latest, totals: stats,
+      cities: { [id]: { name: 'Juiz de Fora', uf: 'MG', worst: 5, ...stats } },
+    } : {
+      id, name: 'Juiz de Fora', uf: 'MG', checkedAt: latest,
+      leads: [
+        { id: 'ovt:ok', n: 'Oficina Modelo', cat: 'auto_repair', phone: null, address: '', website: 'https://model.example', score: 5, verdict: 'down', reasons: ['HTTP 404'], ms: 300 },
+        { id: 'ovt:manut', n: 'Loja Em Obras', cat: 'store', phone: null, address: '', website: 'https://obras.example', score: 4, verdict: 'bad', reasons: ['Página em construção, manutenção ou domínio estacionado.'], ms: 500 },
+        { id: 'ovt:ok2', n: 'Livraria Modelo', cat: 'bookstore', phone: null, address: '', website: 'https://timeout.example', score: 0, verdict: 'down', reasons: ['Timeout'], ms: null },
+      ],
+    }));
+    const feed = await discoveryFeed([]);
+    expect(feed.ready && feed.leads.map((l) => l.id)).toEqual(['ovt:ok', 'ovt:ok2']);
+  });
   it('rejects a different per-city generation instead of showing mismatched results', async () => {
     const { discoveryFeed } = await mockedFeed({ runMismatch: true });
     await expect(discoveryFeed([], 'weekly')).rejects.toThrow('A varredura está sendo atualizada');

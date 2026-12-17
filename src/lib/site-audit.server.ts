@@ -104,6 +104,9 @@ export function getAuditCity(id: string, auditRunId?: string): Promise<AuditCity
 
 const MIN_BAD_LEADS = 3;
 const FEED_SIZE = 20;
+// Página em construção/manutenção/domínio estacionado não é lead: o dono já tá
+// mexendo no site ou abandonou o endereço, então não entra na varredura exibida.
+const MAINTENANCE_REASON = /construção|manutenção|estacionado/i;
 
 /** Escolhe uma cidade aleatória com peso nos piores quadros e devolve os piores sites dela. */
 export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 'all') {
@@ -142,6 +145,7 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   let [id] = chosen;
   let city = await getAuditCity(id, versionedRunId);
   const selectable = (l: AuditCity['leads'][number]) => !isPublicEntity(l)
+    && !l.reasons.some((r) => MAINTENANCE_REASON.test(r))
     && (l.verdict === 'down' || l.verdict === 'bad')
     && (!weekly || (l.newThisWeek === true && (l.verdict === 'down'
       ? l.weeklyEvidence === 'http-404' || l.weeklyEvidence === 'http-410'
