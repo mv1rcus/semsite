@@ -30,6 +30,24 @@ describe("fallbackDesign", () => {
 });
 
 describe("sanitizeDesign", () => {
+  it("tolera resposta imperfeita da IA (headline picada, fonts com lista)", () => {
+    const imperfeito = {
+      mood: "simpatico, eficiente", mode: "light", accent: "#964B00", hero: "center",
+      fonts: "editorial, soft",
+      headline: ["Seu", "proximo", "atendimento", "comeca", "aqui"],
+      accentWords: ["seu", "proximo"],
+      sub: "Orcamento gratis e resposta no mesmo dia, direto pelo WhatsApp.",
+      cta: "Pedir orcamento", ctaSecondary: "Ver servicos",
+      highlights: [], servicesTitle: "Servicos", services: [],
+      aboutTitle: "Sobre a Oficina", about: "Atendimento proximo e direto com a equipe.",
+    };
+    const limpo = sanitizeDesign(imperfeito, { name: "Oficina Volta Rapida", category: "Servicos locais" });
+    expect(limpo).not.toBeNull();
+    expect(limpo!.fonts).toBe("editorial");
+    expect(limpo!.headline.length).toBeLessThanOrEqual(3);
+    expect(limpo!.headline.every((l) => l.length <= 48)).toBe(true);
+  });
+
   it("remove serviços inventados pela IA e mantém os oferecidos", () => {
     const valido = fallbackDesign({ ...base, services: ["Corte", "Barba"] });
     const comInventado = { ...valido, services: [...valido.services, { title: "Plano VIP anual", blurb: "Inventado." }] };

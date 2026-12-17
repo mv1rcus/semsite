@@ -3,7 +3,8 @@ import { sanitizeDesign, fallbackDesign, type AiDesign, type AiDesignInput, AI_H
 
 // Enable only after verifying the Cloudflare account is on Workers Free.
 const AI_MODELS = ["@cf/meta/llama-3.1-8b-instruct-fp8-fast"] as const;
-const AI_TIMEOUT_MS = 12000;
+// 25s: a primeira chamada num isolate frio pode demorar bem mais que as seguintes.
+const AI_TIMEOUT_MS = 25000;
 
 /** Extrai o JSON da resposta do modelo (remove blocos <think> e texto em volta). */
 export function extractAiJson(raw: string): unknown | null {
@@ -55,7 +56,7 @@ function buildUserPrompt(input: AiDesignInput): string {
 
 type WorkersAiText = { response?: unknown; choices?: { message?: { content?: unknown } }[] };
 
-async function callModel(model: string, prompt: string): Promise<unknown | null> {
+async function callModel(model: string, prompt: string): Promise<{ json: unknown | null; head: string }> {
   const data = await runWorkersAi(model, {
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
@@ -65,23 +66,31 @@ async function callModel(model: string, prompt: string): Promise<unknown | null>
     temperature: 0.75,
   }, AI_TIMEOUT_MS) as WorkersAiText | null;
   const content = typeof data?.response === "string" ? data.response : data?.choices?.[0]?.message?.content;
-  return typeof content === "string" ? extractAiJson(content) : null;
+  if (typeof content !== "string") return { json: null, head: `sem texto: ${JSON.stringify(data)?.slice(0, 160) ?? "null"}` };
+  return { json: extractAiJson(content), head: content.slice(0, 220) };
 }
 
 /** Gera o design da demo. Sempre resolve (nunca lança): em qualquer falha usa o fallback. */
-export async function generateDemoDesign(input: AiDesignInput): Promise<{ design: AiDesign; generated: boolean }> {
+export async function generateDemoDesign(input: AiDesignInput): Promise<{ design: AiDesign; generated: boolean; aiDebug?: string[] }> {
+  const aiDebug: string[] = [];
   if (workersAiEnabled()) {
     const prompt = buildUserPrompt(input);
     for (const model of AI_MODELS) {
-      try {
-        const raw = await callModel(model, prompt);
-        const design = raw ? sanitizeDesign(raw, input) : null;
-        if (design) return { design, generated: true };
-      } catch {
-        // Tenta o próximo modelo da cascata.
+      // Duas tentativas por modelo: a primeira pode cair no arranque frio do Workers AI.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const { json, head } = await callModel(model, prompt);
+          if (!json) { aiDebug.push(`${model}#${attempt}: inválido | ${head}`.slice(0, 260)); continue; }
+          const design = sanitizeDesign(json, input);
+          if (design) return { design, generated: true };
+          aiDebug.push(`${model}#${attempt}: sanitizeDesign rejeitou | ${head}`.slice(0, 260));
+        } catch (e) {
+          aiDebug.push(`${model}#${attempt}: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 220));
+        }
       }
     }
-    console.warn("[demo-ai] IA indisponível ou resposta inválida; usando design de fallback.");
+    console.warn("[demo-ai] IA indisponível ou resposta inválida; usando design de fallback.", aiDebug);
+    return { design: fallbackDesign(input), generated: false, aiDebug };
   }
-  return { design: fallbackDesign(input), generated: false };
+  return { design: fallbackDesign(input), generated: false, aiDebug: ["workersAiEnabled=false"] };
 }

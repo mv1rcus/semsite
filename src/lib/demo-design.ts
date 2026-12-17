@@ -214,8 +214,73 @@ export function resolvePalette(design: AiDesign): AiPalette {
 }
 
 /** Sanity check pós-IA: limita serviços aos fornecidos (a IA nunca inventa serviço). */
+// A IA costuma desobedecer o formato em detalhes (5 linhas de headline,
+// "editorial, soft" no fonts, texto a mais). Normaliza antes de validar:
+// rejeitar a resposta inteira por isso jogava a demo no design de reserva.
+function coerceText(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const v = value.replace(/\s+/g, " ").trim();
+  return v ? v.slice(0, max) : undefined;
+}
+
+function normalizeHeadline(value: unknown): string[] {
+  const text = (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").join(" ") : typeof value === "string" ? value : "")
+    .replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  const words = text.split(" ").filter(Boolean);
+  const lines: string[] = [""];
+  for (const word of words) {
+    const i = lines.length - 1;
+    const candidate = lines[i] ? `${lines[i]} ${word}` : word;
+    if (candidate.length <= 48) { lines[i] = candidate; continue; }
+    if (lines.length < 3) { lines.push(word.slice(0, 48)); continue; }
+    const room = 48 - lines[i]!.length - 1;
+    if (room > 3) lines[i] = `${lines[i]} ${word.slice(0, room)}`.trim();
+  }
+  return lines.filter(Boolean).slice(0, 3);
+}
+
+function pickEnum<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
+  if (typeof value !== "string") return fallback;
+  const tokens = value.toLowerCase().split(/[^a-z]+/);
+  return options.find((option) => tokens.includes(option)) ?? fallback;
+}
+
+function pickHex(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  return /#[0-9a-fA-F]{6}/.exec(value)?.[0];
+}
+
 export function sanitizeDesign(raw: unknown, input: AiDesignInput): AiDesign | null {
-  const parsed = aiDesignSchema.safeParse(raw);
+  if (typeof raw !== "object" || raw === null) return null;
+  const source = raw as Record<string, unknown>;
+  const fallbackAccent = ACCENTS[demoSector(input.category)][0]!;
+  const candidate = {
+    ...source,
+    mood: coerceText(source['mood'], 80) ?? "acolhedor e profissional",
+    mode: pickEnum(source['mode'], ["light", "dark"] as const, /escur|dark|noturn/i.test(String(source['mode'] ?? "")) ? "dark" : "light"),
+    accent: pickHex(source['accent']) ?? fallbackAccent,
+    background: pickHex(source['background']),
+    hero: pickEnum(source['hero'], AI_HERO_STYLES, "center"),
+    fonts: pickEnum(source['fonts'], AI_FONT_MOODS, "editorial"),
+    headline: normalizeHeadline(source['headline']),
+    accentWords: (Array.isArray(source['accentWords']) ? source['accentWords'] : []).map((w) => coerceText(w, 24)).filter(Boolean).slice(0, 3),
+    sub: coerceText(source['sub'], 220),
+    cta: coerceText(source['cta'], 32) ?? "Falar com a equipe",
+    ctaSecondary: coerceText(source['ctaSecondary'], 32) ?? "Ver serviços",
+    highlights: (Array.isArray(source['highlights']) ? source['highlights'] : []).slice(0, 4).map((h) => {
+      const item = (typeof h === "object" && h !== null ? h : {}) as Record<string, unknown>;
+      return { t: coerceText(item['t'], 44), d: coerceText(item['d'], 120) };
+    }).filter((h) => h.t && h.d),
+    servicesTitle: coerceText(source['servicesTitle'], 48) ?? "Serviços",
+    services: (Array.isArray(source['services']) ? source['services'] : []).slice(0, 8).map((s) => {
+      const item = (typeof s === "object" && s !== null ? s : {}) as Record<string, unknown>;
+      return { title: coerceText(item['title'], 80), blurb: coerceText(item['blurb'], 120) };
+    }).filter((s) => s.title && s.blurb),
+    aboutTitle: coerceText(source['aboutTitle'], 60) ?? `Sobre ${input.name}`.slice(0, 60),
+    about: coerceText(source['about'], 400),
+  };
+  const parsed = aiDesignSchema.safeParse(candidate);
   if (!parsed.success) return null;
   const { photoKey: _untrustedPhoto, ...design } = parsed.data;
   const key = (s: string) => s.trim().toLocaleLowerCase("pt-BR");

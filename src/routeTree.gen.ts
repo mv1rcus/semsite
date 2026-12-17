@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as BuscarRouteImport } from './routes/buscar'
+import { Route as DiagnosticoRouteImport } from './routes/diagnostico'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ServicoUrgenteRouteImport } from './routes/servico-urgente'
@@ -37,6 +38,7 @@ import { Route as AuthenticatedMensagensUsernameRouteImport } from './routes/_au
 import { Route as AuthenticatedPostPostIdRouteImport } from './routes/_authenticated/post.$postId'
 import { Route as AuthenticatedTagTagRouteImport } from './routes/_authenticated/tag.$tag'
 import { Route as AuthenticatedUUsernameRouteImport } from './routes/_authenticated/u.$username'
+import { Route as ApiPublicDiagPingRouteImport } from './routes/api/public/diag-ping'
 import { Route as SiteSlugCodeRouteImport } from './routes/site.$slug.$code'
 import { Route as ApiPublicJobsSemsiteDailyPostRouteImport } from './routes/api/public/jobs/semsite-daily-post'
 
@@ -57,6 +59,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const BuscarRoute = BuscarRouteImport.update({
   id: '/buscar',
   path: '/buscar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiagnosticoRoute = DiagnosticoRouteImport.update({
+  id: '/diagnostico',
+  path: '/diagnostico',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -183,6 +190,11 @@ const AuthenticatedUUsernameRoute = AuthenticatedUUsernameRouteImport.update({
   path: '/u/$username',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicDiagPingRoute = ApiPublicDiagPingRouteImport.update({
+  id: '/api/public/diag-ping',
+  path: '/api/public/diag-ping',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteSlugCodeRoute = SiteSlugCodeRouteImport.update({
   id: '/site/$slug/$code',
   path: '/site/$slug/$code',
@@ -199,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/buscar': typeof BuscarRoute
+  '/diagnostico': typeof DiagnosticoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/servico-urgente': typeof ServicoUrgenteRoute
@@ -222,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/post/$postId': typeof AuthenticatedPostPostIdRoute
   '/tag/$tag': typeof AuthenticatedTagTagRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/diag-ping': typeof ApiPublicDiagPingRoute
   '/site/$slug/$code': typeof SiteSlugCodeRoute
   '/mensagens/': typeof AuthenticatedMensagensIndexRoute
   '/api/public/jobs/semsite-daily-post': typeof ApiPublicJobsSemsiteDailyPostRoute
@@ -230,6 +244,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/buscar': typeof BuscarRoute
+  '/diagnostico': typeof DiagnosticoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/servico-urgente': typeof ServicoUrgenteRoute
@@ -253,6 +268,7 @@ export interface FileRoutesByTo {
   '/post/$postId': typeof AuthenticatedPostPostIdRoute
   '/tag/$tag': typeof AuthenticatedTagTagRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/diag-ping': typeof ApiPublicDiagPingRoute
   '/site/$slug/$code': typeof SiteSlugCodeRoute
   '/mensagens': typeof AuthenticatedMensagensIndexRoute
   '/api/public/jobs/semsite-daily-post': typeof ApiPublicJobsSemsiteDailyPostRoute
@@ -263,6 +279,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/$slug': typeof SlugRoute
   '/buscar': typeof BuscarRoute
+  '/diagnostico': typeof DiagnosticoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/servico-urgente': typeof ServicoUrgenteRoute
@@ -286,6 +303,7 @@ export interface FileRoutesById {
   '/_authenticated/post/$postId': typeof AuthenticatedPostPostIdRoute
   '/_authenticated/tag/$tag': typeof AuthenticatedTagTagRoute
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/diag-ping': typeof ApiPublicDiagPingRoute
   '/site/$slug/$code': typeof SiteSlugCodeRoute
   '/_authenticated/mensagens/': typeof AuthenticatedMensagensIndexRoute
   '/api/public/jobs/semsite-daily-post': typeof ApiPublicJobsSemsiteDailyPostRoute
@@ -296,6 +314,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/buscar'
+    | '/diagnostico'
     | '/privacidade'
     | '/redefinir-senha'
     | '/servico-urgente'
@@ -319,6 +338,7 @@ export interface FileRouteTypes {
     | '/post/$postId'
     | '/tag/$tag'
     | '/u/$username'
+    | '/api/public/diag-ping'
     | '/site/$slug/$code'
     | '/mensagens/'
     | '/api/public/jobs/semsite-daily-post'
@@ -327,6 +347,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/buscar'
+    | '/diagnostico'
     | '/privacidade'
     | '/redefinir-senha'
     | '/servico-urgente'
@@ -350,6 +371,7 @@ export interface FileRouteTypes {
     | '/post/$postId'
     | '/tag/$tag'
     | '/u/$username'
+    | '/api/public/diag-ping'
     | '/site/$slug/$code'
     | '/mensagens'
     | '/api/public/jobs/semsite-daily-post'
@@ -359,6 +381,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/$slug'
     | '/buscar'
+    | '/diagnostico'
     | '/privacidade'
     | '/redefinir-senha'
     | '/servico-urgente'
@@ -382,6 +405,7 @@ export interface FileRouteTypes {
     | '/_authenticated/post/$postId'
     | '/_authenticated/tag/$tag'
     | '/_authenticated/u/$username'
+    | '/api/public/diag-ping'
     | '/site/$slug/$code'
     | '/_authenticated/mensagens/'
     | '/api/public/jobs/semsite-daily-post'
@@ -392,6 +416,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   SlugRoute: typeof SlugRoute
   BuscarRoute: typeof BuscarRoute
+  DiagnosticoRoute: typeof DiagnosticoRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ServicoUrgenteRoute: typeof ServicoUrgenteRoute
@@ -401,6 +426,7 @@ export interface RootRouteChildren {
   PortfolioUsernameRoute: typeof PortfolioUsernameRoute
   VitrineIdRoute: typeof VitrineIdRoute
   VitrineIndexRoute: typeof VitrineIndexRoute
+  ApiPublicDiagPingRoute: typeof ApiPublicDiagPingRoute
   SiteSlugCodeRoute: typeof SiteSlugCodeRoute
   ApiPublicJobsSemsiteDailyPostRoute: typeof ApiPublicJobsSemsiteDailyPostRoute
 }
@@ -433,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/buscar'
       fullPath: '/buscar'
       preLoaderRoute: typeof BuscarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diagnostico': {
+      id: '/diagnostico'
+      path: '/diagnostico'
+      fullPath: '/diagnostico'
+      preLoaderRoute: typeof DiagnosticoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -603,6 +636,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUUsernameRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/diag-ping': {
+      id: '/api/public/diag-ping'
+      path: '/api/public/diag-ping'
+      fullPath: '/api/public/diag-ping'
+      preLoaderRoute: typeof ApiPublicDiagPingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/site/$slug/$code': {
       id: '/site/$slug/$code'
       path: '/site/$slug/$code'
@@ -664,6 +704,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   SlugRoute: SlugRoute,
   BuscarRoute: BuscarRoute,
+  DiagnosticoRoute: DiagnosticoRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ServicoUrgenteRoute: ServicoUrgenteRoute,
@@ -673,6 +714,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortfolioUsernameRoute: PortfolioUsernameRoute,
   VitrineIdRoute: VitrineIdRoute,
   VitrineIndexRoute: VitrineIndexRoute,
+  ApiPublicDiagPingRoute: ApiPublicDiagPingRoute,
   SiteSlugCodeRoute: SiteSlugCodeRoute,
   ApiPublicJobsSemsiteDailyPostRoute: ApiPublicJobsSemsiteDailyPostRoute,
 }
