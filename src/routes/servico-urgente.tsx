@@ -1,20 +1,17 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, MessageCircle, PanelsTopLeft, Phone, Radar, RefreshCw, ScanSearch, Siren, X } from "lucide-react";
+import { AlertTriangle, ExternalLink, Globe, Loader2, MapPin, Phone, RefreshCw, Siren, X } from "lucide-react";
 import { getDiscoveryFeed } from "@/lib/discovery.functions";
 import { withRetry } from "@/lib/retry";
 import { detectNiche } from "@/lib/business-niche";
-import { isMobilePhone, phoneCallLink, type Lead } from "@/lib/leads";
-import { buildScript } from "@/lib/xray";
-import { VERDICT_LABEL, auditPitch, type SiteVerdict } from "@/lib/site-audit";
-import { REDESIGN_CONTEXT_KEY, draftForClient } from "@/lib/demonstrations";
-import { inspectOldSite } from "@/lib/site-visit.functions";
+import { isMobilePhone, type Lead } from "@/lib/leads";
+import { VERDICT_LABEL, type SiteVerdict } from "@/lib/site-audit";
 import { Button } from "@/components/ui/button";
 import { OceanScene } from "@/components/OceanScene";
 import { ProspectTabs } from "@/components/ProspectTabs";
-import { BusinessXrayDialog } from "@/components/BusinessXrayDialog";
-import { XrayDialog } from "@/components/XrayDialog";
+
+
 
 export const Route = createFileRoute("/servico-urgente")({
   ssr: false,
@@ -73,7 +70,6 @@ function siteShotUrl(website: string) {
 }
 
 function ServicoUrgente() {
-  const navigate = useNavigate();
   const fetchFeed = useServerFn(getDiscoveryFeed);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [mode, setMode] = useState<FeedMode>("all");
@@ -81,10 +77,6 @@ function ServicoUrgente() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<FeedMode, string[]>>({ all: [], weekly: [] });
-  const [xrayLead, setXrayLead] = useState<Lead | null>(null);
-  const [bizXrayLead, setBizXrayLead] = useState<Lead | null>(null);
-  const [harvesting, setHarvesting] = useState<string | null>(null);
-  const inspectSite = useServerFn(inspectOldSite);
 
   const load = useCallback(async (exclude: string[] = []) => {
     setLoading(true);
@@ -115,33 +107,6 @@ function ServicoUrgente() {
     setEmpty(null);
     setError(null);
     setMode(next);
-  }
-
-  // Modo site refeito: lê os dados reais do site atual (serviços, telefone, descrição),
-  // leva o lead da varredura para a página de demonstrações com o problema encontrado,
-  // e lá a demo vira a versão nova pronta pra mostrar, com a mensagem pronta.
-  async function createRedesign(l: FeedLead) {
-    if (harvesting) return;
-    setHarvesting(l.id);
-    try {
-      let draft = draftForClient(toLead(l));
-      try {
-        const { profile } = await inspectSite({ data: { url: l.website } });
-        draft = {
-          ...draft,
-          ...(!draft.phone && profile.phones[0] ? { phone: profile.phones[0] } : {}),
-          ...(profile.description ? { description: profile.description.slice(0, 1000) } : {}),
-          ...(profile.services.length ? { services: profile.services } : {}),
-        };
-      } catch { /* Sem leitura do site, a versão nova segue com os dados da busca. */ }
-      sessionStorage.setItem("site-demo-draft", JSON.stringify(draft));
-      sessionStorage.setItem(REDESIGN_CONTEXT_KEY, JSON.stringify({ name: l.name, website: l.website, pitch: auditPitch(l.audit) }));
-      void navigate({ to: "/demonstracoes" });
-    } catch {
-      setError("Permita o armazenamento deste navegador para preparar a versão nova do site.");
-    } finally {
-      setHarvesting(null);
-    }
   }
 
   return (
@@ -229,9 +194,6 @@ function ServicoUrgente() {
               {feed.leads.map((l) => {
                 const lead = toLead(l);
                 const seal = SEAL_CLASS[l.audit.verdict];
-                const { message } = buildScript(lead, `${feed.city.name}, ${feed.city.uf}`);
-                const digits = (l.phone ?? "").replace(/\D/g, "");
-                const wa = isMobilePhone(lead) && digits ? `https://wa.me/${digits.startsWith("55") ? digits : `55${digits}`}?text=${encodeURIComponent(message)}` : null;
                 return (
                   <article key={l.id} className="glass flex min-w-0 flex-col rounded-lg p-5 transition-colors hover:border-primary/50">
                     <div className="flex items-start justify-between gap-2">
@@ -257,24 +219,7 @@ function ServicoUrgente() {
                     </ul>
                     <p className="mt-2 flex gap-1.5 break-words text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" />{l.address}</p>
                     {l.phone && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-4 shrink-0" />{l.phone}<span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isMobilePhone(lead) ? "bg-whatsapp/15 text-whatsapp" : "bg-muted text-muted-foreground"}`}>{isMobilePhone(lead) ? "Celular (WhatsApp)" : "Fixo"}</span></p>}
-                    <Button variant="outline" className="mt-3" onClick={() => setBizXrayLead(lead)}><ScanSearch />Raio-X do negócio</Button>
-                    <Button variant="outline" className="mt-2" onClick={() => setXrayLead(lead)}><Radar />Roteiro de vendas</Button>
-                    <Button className="mt-2" disabled={harvesting !== null} title="Lê os dados reais do site atual e monta a versão nova pronta pra mostrar pro dono" onClick={() => createRedesign(l)}>{harvesting === l.id ? <Loader2 className="animate-spin" /> : <PanelsTopLeft />}{harvesting === l.id ? "Lendo o site atual…" : "Criar versão nova"}</Button>
-                    <div className="mt-auto flex gap-2 pt-4">
-                      {wa ? (
-                        <Button asChild variant="whatsapp" className="min-w-0 flex-1">
-                          <a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="size-4" />Oferecer site refeito</a>
-                        </Button>
-                      ) : (
-                        <span className="flex-1 self-center text-sm text-muted-foreground">{l.phone ? "Fixo: ligue para oferecer" : "Sem telefone cadastrado"}</span>
-                      )}
-                      {phoneCallLink(lead) && (
-                        <Button asChild variant="outline" size="icon" aria-label={`Ligar para ${l.name}`}>
-                          <a href={phoneCallLink(lead)!}><Phone className="size-4" /></a>
-                        </Button>
-                      )}
-                    </div>
-                  </article>
+</article>
                 );
               })}
             </div>
@@ -285,8 +230,6 @@ function ServicoUrgente() {
           </>
         )}
       </section>
-      {bizXrayLead && <BusinessXrayDialog key={bizXrayLead.id} lead={bizXrayLead} city={feed ? `${feed.city.name}, ${feed.city.uf}` : ""} close={() => setBizXrayLead(null)} />}
-      {xrayLead && <XrayDialog key={xrayLead.id} lead={xrayLead} city={feed ? `${feed.city.name}, ${feed.city.uf}` : ""} close={() => setXrayLead(null)} />}
     </main>
   );
 }
