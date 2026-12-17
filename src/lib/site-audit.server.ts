@@ -107,6 +107,16 @@ const FEED_SIZE = 20;
 // Página em construção/manutenção/domínio estacionado não é lead: o dono já tá
 // mexendo no site ou abandonou o endereço, então não entra na varredura exibida.
 const MAINTENANCE_REASON = /construção|manutenção|estacionado/i;
+// Igreja, ONG e serviço comunitário não compram site: não são lead de venda.
+const NON_LEAD_CATS = new Set(['religious_organization', 'social_or_community_service']);
+const NON_LEAD_NAME = /igreja|par[oó]quia|templo|congrega|minist[ée]rio|\bong\b|esp[íi]rita|evang[ée]lic|testemunhas de jeov[áa]|capela|mosteiro|convento/i;
+// O robô marca quando o site bloqueou o teste (proteção anti-robô): sem auditoria real, não vira card.
+const BLOCKED_REASON = /bloqueou o teste automático/;
+
+/** Mesmo site em dois cadastros (filial, nome antigo) vira um card só. */
+function siteHost(website: string): string {
+  return website.toLowerCase().replace(/^https?:\/\//, '').split('/')[0]!.replace(/^www\./, '');
+}
 
 /** Escolhe uma cidade aleatória com peso nos piores quadros e devolve os piores sites dela. */
 export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 'all') {
@@ -145,7 +155,9 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   let [id] = chosen;
   let city = await getAuditCity(id, versionedRunId);
   const selectable = (l: AuditCity['leads'][number]) => !isPublicEntity(l)
-    && !l.reasons.some((r) => MAINTENANCE_REASON.test(r))
+    && !(l.cat && NON_LEAD_CATS.has(l.cat))
+    && !NON_LEAD_NAME.test(l.n)
+    && !l.reasons.some((r) => MAINTENANCE_REASON.test(r) || BLOCKED_REASON.test(r))
     && (l.verdict === 'down' || l.verdict === 'bad')
     && (!weekly || (l.newThisWeek === true && (l.verdict === 'down'
       ? l.weeklyEvidence === 'http-404' || l.weeklyEvidence === 'http-410'
@@ -164,8 +176,15 @@ export async function discoveryFeed(exclude: string[], mode: 'all' | 'weekly' = 
   // fechada, então a prioridade de abordagem é de quem tem site ruim funcionando.
   // Órgão público não é lead (governo não compra site): sai do feed.
   const business = city.leads.filter(selectable);
-  const down = business.filter((l) => l.verdict === 'down' && l.score !== null);
-  const bad = business.filter((l) => l.verdict === 'bad' && l.score !== null);
+  const seenHosts = new Set<string>();
+  const uniqueBusiness = business.filter((l) => {
+    const host = siteHost(l.website);
+    if (!host || seenHosts.has(host)) return false;
+    seenHosts.add(host);
+    return true;
+  });
+  const down = uniqueBusiness.filter((l) => l.verdict === 'down' && l.score !== null);
+  const bad = uniqueBusiness.filter((l) => l.verdict === 'bad' && l.score !== null);
   const leads = [...bad, ...down].slice(0, FEED_SIZE)
     .map((l) => ({
       id: l.id, name: l.n, category: l.cat, phone: l.phone, address: l.address,

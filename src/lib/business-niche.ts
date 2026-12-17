@@ -15,6 +15,7 @@ const NICHE_WORDS: [RegExp, string][] = [
   [/marmit/, "Marmitaria"], [/espetinh/, "Espetinho"], [/buffet/, "Buffet"], [/restaur/, "Restaurante"],
   [/pet ?shop|banho e tosa|veterin/, "Pet shop"], [/adestra/, "Adestramento"],
   [/academ|crossfit|fitness|gym/, "Academia"], [/pilates/, "Pilates"],
+  [/hotel|hospedagem|pousada|hostel|\binn\b/, "Hotel"], [/\bmotel\b/, "Motel"],
   [/advoca|advogad|juridic|\badv\b/, "Advocacia"], [/contab|contador/, "Contabilidade"], [/imobili/, "Imobiliária"], [/seguros?\b/, "Corretora de seguros"],
   [/copiador/, "Copiadora e gráfica"], [/grafica|plotag/, "Gráfica"],
   [/vidrac|temperad/, "Vidraçaria"], [/serralh/, "Serralheria"], [/marcenar|moveis planej/, "Marcenaria"],
@@ -96,6 +97,22 @@ export function detectNiche(name: string, category: string | null | undefined, q
   const structured = !GENERIC.test(cat) && find(cat) ? cat : undefined;
   // Categoria estruturada (Overture/Google) vence o nome; o nome decide quando a categoria falta ou é genérica.
   return structured ?? find(name) ?? (query ? find(query) : undefined) ?? (cat || "Serviços locais");
+}
+
+/** Rótulo do card da varredura: o nome do negócio vence a categoria da base pública, que pode estar
+ *  desatualizada (hotel marcado como autopeças). Sem sinal no nome, usa a categoria traduzida. */
+export function detectFeedNiche(name: string, category: string | null | undefined): string {
+  const n = norm(name);
+  const strong = last(n, STRONG);
+  if (strong) return (strong === "Açaiteria" || strong === "Sorveteria") && /\bacai/.test(n) && /\b(?:sorvet|gelat)/.test(n) ? "Açaiteria e sorveteria" : strong;
+  const weak = last(n, WEAK);
+  if (weak) return weak;
+  const cat = (category ?? "").trim();
+  if (cat && !GENERIC.test(cat)) {
+    const label = find(cat);
+    if (label) return label;
+  }
+  return cat || "Serviços locais";
 }
 const SMALL = /^(de|da|do|das|dos|e|em|a|o)$/;
 /** Limpa nomes do Google: tira slogans após | – - : e normaliza MAIÚSCULAS. */

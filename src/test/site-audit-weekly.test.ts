@@ -68,6 +68,23 @@ describe('filtro semanal do Serviço urgente', () => {
     const feed = await discoveryFeed([]);
     expect(feed.ready && feed.leads.map((l) => l.id)).toEqual(['ovt:ok', 'ovt:ok2']);
   });
+
+  it('remove igrejas/ONGs e duplicatas do mesmo site', async () => {
+    const { discoveryFeed, fetch } = await mockedFeed({ legacy: true });
+    (fetch as ReturnType<typeof vi.fn>).mockImplementation(async (input: string) => Response.json(input.endsWith('manifest.json') ? {
+      release: 'fixture', generatedAt: latest, totals: stats,
+      cities: { [id]: { name: 'Juiz de Fora', uf: 'MG', worst: 5, ...stats } },
+    } : {
+      id, name: 'Juiz de Fora', uf: 'MG', checkedAt: latest,
+      leads: [
+        { id: 'ovt:ok', n: 'Oficina Modelo', cat: 'auto_repair', phone: null, address: '', website: 'https://model.example', score: 5, verdict: 'down', reasons: ['HTTP 404'], ms: 300 },
+        { id: 'ovt:igreja', n: 'Igreja Modelo', cat: 'religious_organization', phone: null, address: '', website: 'https://igreja.example', score: 3, verdict: 'down', reasons: ['HTTP 404'], ms: 200 },
+        { id: 'ovt:dup', n: 'Oficina Modelo Filial', cat: 'auto_repair', phone: null, address: '', website: 'https://www.model.example/filial', score: 4, verdict: 'down', reasons: ['Timeout'], ms: null },
+      ],
+    }));
+    const feed = await discoveryFeed([]);
+    expect(feed.ready && feed.leads.map((l) => l.id)).toEqual(['ovt:ok']);
+  });
   it('rejects a different per-city generation instead of showing mismatched results', async () => {
     const { discoveryFeed } = await mockedFeed({ runMismatch: true });
     await expect(discoveryFeed([], 'weekly')).rejects.toThrow('A varredura está sendo atualizada');

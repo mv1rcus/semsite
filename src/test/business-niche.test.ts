@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanBusinessName, detectNiche } from "@/lib/business-niche";
+import { cleanBusinessName, detectNiche, detectFeedNiche } from "@/lib/business-niche";
 describe("detector de ramo", () => {
   it("corrige 'Serviços' pelo nome", () => {
     expect(detectNiche("PAPAGAIO COLORIDO GRÁFICA - QUALIDADE", "Serviços")).toBe("Gráfica");
@@ -81,4 +81,12 @@ describe("categoria estruturada da base Overture (feed Serviço urgente)", () =>
   it("categoria desconhecida cai no rótulo genérico, nunca no texto cru em inglês", () => {
     expect(detectNiche("XPTO", null, "something_unmapped")).toBe("Serviços locais");
   });
+});
+
+describe("rótulo do card da varredura (nome vence a base)", () => {
+  it("hotel com categoria velha de autopeças vira Hotel", () => expect(detectFeedNiche("Pousada Bela Vista", "vehicle_parts_store")).toBe("Hotel"));
+  it("hotel com categoria de hotel segue Hotel", () => expect(detectFeedNiche("Hotel Fazenda Maria", "hotel")).toBe("Hotel"));
+  it("nome forte de autopeças vence categoria de hotel", () => expect(detectFeedNiche("Barbosa Auto Peças", "hotel")).toBe("Autopeças"));
+  it("sem sinal no nome, usa a categoria da base", () => expect(detectFeedNiche("Silva & Filhos", "vehicle_parts_store")).toBe("Autopeças"));
+  it("sem nome nem categoria reconhecida, cai no genérico", () => expect(detectFeedNiche("Silva & Filhos", null)).toBe("Serviços locais"));
 });
