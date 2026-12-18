@@ -63,6 +63,26 @@ describe("Demos completas", () => {
     result.unmount();
   });
 
+  it("não exibe diferenciais inventados em links IA já salvos", () => {
+    const result = render(
+      <DemoSite
+        demo={{
+          ...base,
+          design: {
+            ...fallbackDesign(base),
+            highlights: [{ t: "Mais de 10 anos de tradição", d: "Entrega sempre em 20 minutos." }],
+          },
+        }}
+      />,
+    );
+    const info = screen.getByRole("region", { name: "Informações do negócio" });
+    expect(within(info).getByText(base.address)).toBeTruthy();
+    expect(within(info).getByText(base.phone)).toBeTruthy();
+    expect(screen.queryByText("Mais de 10 anos de tradição")).toBeNull();
+    expect(screen.queryByText("Entrega sempre em 20 minutos.")).toBeNull();
+    result.unmount();
+  });
+
   it("normaliza DDI sem confundir com o DDD 55", () => {
     expect(demoPhoneLink("+55 (55) 90000-1234")).toBe("https://wa.me/5555900001234");
     expect(demoPhoneLink("(55) 90000-1234")).toBe("https://wa.me/5555900001234");

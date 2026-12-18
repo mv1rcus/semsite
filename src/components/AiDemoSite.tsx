@@ -109,6 +109,13 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
   const itemMessage = (title: string) => `Olá! Vi "${title}" no site de ${demo.name} e quero saber mais.`;
 
   const services = (design.services.length ? design.services : (demo.services ?? []).map(title => ({ title, blurb: "Consulte a disponibilidade." }))).slice(0, 8);
+  // Não renderize supostos diferenciais escritos pela IA. Esse bloco só mostra
+  // dados do cadastro, inclusive para links que já têm design salvo.
+  const businessInfo = [
+    ...(demo.address.trim() ? [{ title: "Localização", detail: demo.address.trim() }] : []),
+    ...(contact ? [{ title: "Contato", detail: demo.phone.trim() }] : []),
+    ...(demo.services?.length ? [{ title: "Serviços informados", detail: demo.services.slice(0, 3).join(" · ") }] : []),
+  ];
   const guide = demoGuide(demo.category, demoSector(demo.category));
   const maps = buildGoogleMapsUrl(buildPlaceSearchQuery(demo.name, demo.address));
   const waze = `https://waze.com/ul?q=${encodeURIComponent(demo.address || demo.name)}`;
@@ -251,17 +258,15 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
         <>{nav(false)}{hero}</>
       )}
 
-      {/* Diferenciais */}
-      {design.highlights.length > 0 && <section className="aid-hair mx-auto w-full max-w-[80rem] border-t px-5 py-14 sm:px-8 sm:py-20">
-        <div className="grid gap-10 sm:grid-cols-3">
-          {design.highlights.slice(0, 3).map((h, i) => (
-            <div key={h.t} className="aid-r" style={{ transitionDelay: `${i * 0.1}s` }}>
-              <p className="aid-mono" style={{ color: palette.accent }}>{String(i + 1).padStart(2, "0")}</p>
-              <h3 className="aid-h mt-4 text-2xl" style={{ fontWeight: heroWeight }}>{h.t}</h3>
-              <p className="aid-muted mt-2 text-sm leading-relaxed">{h.d}</p>
+      {businessInfo.length > 0 && <section aria-label="Informações do negócio" className="aid-hair mx-auto w-full max-w-[80rem] border-t px-5 py-14 sm:px-8 sm:py-20">
+        <dl className="grid gap-8 sm:grid-cols-3">
+          {businessInfo.map((info, i) => (
+            <div key={info.title} className="aid-r min-w-0" style={{ transitionDelay: `${i * 0.1}s` }}>
+              <dt className="aid-mono" style={{ color: palette.accent }}>{info.title}</dt>
+              <dd className="aid-h mt-3 break-words text-xl">{info.detail}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>}
 
       {/* Serviços / cardápio */}
