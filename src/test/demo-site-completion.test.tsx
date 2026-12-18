@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DemoSite } from "@/components/DemoSite";
+import { fallbackDesign } from "@/lib/demo-design";
 import { demoPhoneLink } from "@/lib/demonstrations";
 
 const base = {
@@ -38,6 +39,27 @@ describe("Demos completas", () => {
     expect(
       within(contact).getByText("O WhatsApp não foi informado nesta demonstração."),
     ).toBeTruthy();
+    result.unmount();
+  });
+
+  it("estende o renderizador IA sem trocar serviços, mostrar resenhas antigas ou iniciar consulta externa", () => {
+    const result = render(
+      <DemoSite
+        demo={{
+          ...base,
+          design: fallbackDesign({ ...base, services: ["Pizzas artesanais"] }),
+          google_reviews: [{ text: "Não deve aparecer" }],
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Pizzas artesanais" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Monte seu pedido" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Avaliações no Google" })).toBeTruthy();
+    expect(screen.queryByText("Não deve aparecer")).toBeNull();
+    const contact = screen.getByRole("region", { name: "Contato e localização" });
+    expect(
+      within(contact).getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href"),
+    ).toMatch(/^https:\/\/wa.me\/5519900001234\?text=/);
     result.unmount();
   });
 
