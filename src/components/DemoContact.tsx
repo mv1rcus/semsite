@@ -16,9 +16,8 @@ export function DemoContact({ demo, interest, address, hours }: { demo: Demonstr
       {hours && <p className="mt-6 flex items-center gap-3"><Clock className="size-5 text-primary" />{hours}</p>}{demo.phone && <p className="mt-6 flex items-center gap-3"><Phone className="size-5 text-primary" />{demo.phone}</p>}
       {contact && <Button asChild variant="whatsapp" className="mt-6"><a href={contact} target="_blank" rel="noreferrer"><MessageCircle />Abrir WhatsApp</a></Button>}
     </div>
-    <form className="space-y-5 border-t pt-6 md:border-l md:border-t-0 md:pl-10 md:pt-0" onSubmit={event => {
+    {contact ? <form className="space-y-5 border-t pt-6 md:border-l md:border-t-0 md:pl-10 md:pt-0" onSubmit={event => {
       event.preventDefault();
-      if (!contact) { setNotice("Este conceito ainda não tem telefone. O responsável precisa preencher o contato antes de receber mensagens."); return; }
       const text = `Olá! Meu nome é ${name.trim()}. ${interest ? `Tenho interesse em ${interest}. ` : ""}${message.trim()}`;
       window.open(`${contact}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
       setNotice("Mensagem preparada no WhatsApp. Confirme o envio por lá.");
@@ -27,6 +26,6 @@ export function DemoContact({ demo, interest, address, hours }: { demo: Demonstr
       <label className="block text-sm"><span className="mb-2 block">Sua mensagem</span><Textarea required maxLength={1000} className="min-h-32" value={message} onChange={event => setMessage(event.target.value)} placeholder="Conte o que você procura" /></label>
       <Button type="submit" variant="whatsapp" className="w-full"><MessageCircle />Preparar no WhatsApp</Button>
       {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-    </form>
+    </form> : <p className="self-start rounded-xl border bg-card p-5 text-sm text-muted-foreground">O WhatsApp não foi informado nesta demonstração.</p>}
   </section>;
 }
