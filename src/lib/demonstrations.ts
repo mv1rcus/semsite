@@ -80,7 +80,9 @@ export function draftForClient(lead: Lead, query?: string): Demonstration {
 }
 export function demoPhoneLink(phone: string) {
   const digits = phone.replace(/\D/g, "");
-  return digits ? `https://wa.me/${digits.startsWith("55") ? digits : `55${digits}`}` : null;
+  const local = digits.startsWith("55") && digits.length >= 12 ? digits.slice(2) : digits;
+  // 2 dígitos de DDD + 8 (fixo) ou 9 (celular). O formato não confirma cadastro no WhatsApp.
+  return /^[1-9]{2}(?:[2-5]\d{7}|9\d{8})$/.test(local) ? `https://wa.me/55${local}` : null;
 }
 
 /** Link para mandar a demonstração no WhatsApp: direto na conversa do negócio quando o telefone existe; senão abre o seletor de contatos. */
