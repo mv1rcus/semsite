@@ -1,9 +1,11 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { MessageCircle, MapPin, ArrowUpRight, Star, Navigation } from "lucide-react";
-import { demoPhoneLink, type Demonstration, type DemoGoogle, type GoogleReview } from "@/lib/demonstrations";
+import { MessageCircle, MapPin, ArrowUpRight, ChevronDown, Navigation } from "lucide-react";
+import { demoPhoneLink, demoSector, type Demonstration, type DemoGoogle } from "@/lib/demonstrations";
 import { demonstrationGallery } from "@/lib/demo-photos";
 import solar from "@/assets/demo-solar.webp";
 import { cleanBusinessName, detectNiche } from "@/lib/business-niche";
+import { demoGuide } from "@/lib/demo-content";
+import { buildGoogleMapsUrl, buildPlaceSearchQuery } from "@/lib/google-maps-free";
 import { AI_FONTS, resolvePalette, type AiDesign } from "@/lib/demo-design";
 
 // ---------------------------------------------------------------------------
@@ -107,9 +109,8 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
   const itemMessage = (title: string) => `Olá! Vi "${title}" no site de ${demo.name} e quero saber mais.`;
 
   const services = (design.services.length ? design.services : (demo.services ?? []).map(title => ({ title, blurb: "Consulte a disponibilidade." }))).slice(0, 8);
-  const reviews = (Array.isArray(raw.google_reviews) ? raw.google_reviews : []) as GoogleReview[];
-  const rating = raw.google_rating ? raw.google_rating.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : null;
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(demo.address || demo.name)}`;
+  const guide = demoGuide(demo.category, demoSector(demo.category));
+  const maps = buildGoogleMapsUrl(buildPlaceSearchQuery(demo.name, demo.address));
   const waze = `https://waze.com/ul?q=${encodeURIComponent(demo.address || demo.name)}`;
 
   const vars = {
@@ -158,7 +159,7 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
     <div className={align}>
       <p className="aid-w aid-mono" style={{ animationDelay: "0s", color: "inherit" }}>
         <span className="inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: palette.accent }} />
-        <span className="ml-2 align-middle">{eyebrow}{rating ? ` · ★ ${rating}` : ""}</span>
+        <span className="ml-2 align-middle">{eyebrow}</span>
       </p>
       <div style={headlineStyle} className="mt-6">{headline("")}</div>
       <p className={`aid-w aid-muted mt-6 ${subWidth} text-base leading-relaxed sm:text-lg`} style={{ animationDelay: "0.65s" }}>{design.sub}</p>
@@ -183,7 +184,7 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
           {heroBody("w-full", "max-w-[38rem]")}
         </div>
         <div className="aid-mono aid-faint mx-auto flex w-full max-w-[80rem] justify-between">
-          <span>{rating ? `★ ${rating}${raw.google_rating_count ? ` · ${raw.google_rating_count} avaliações` : ""}` : "WhatsApp direto"}</span>
+          <span>{contact ? "WhatsApp direto" : demo.category}</span>
           <span>{services.length ? `${String(services.length).padStart(2, "0")} ${design.servicesTitle}` : "SemSite"}</span>
         </div>
       </section>
@@ -278,8 +279,8 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
                 <p className="aid-muted mt-1.5 text-sm leading-relaxed">{s.blurb}</p>
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <span className="aid-mono aid-muted">{String(i + 1).padStart(2, "0")}</span>
-                  <a href={wa(itemMessage(s.title))} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium" style={{ color: palette.accent }}>
-                    Chamar<ArrowUpRight className="size-4" />
+                  <a href={wa(itemMessage(s.title))} target={contact ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium" style={{ color: palette.accent }}>
+                    {contact ? "Chamar" : "Ver contato"}<ArrowUpRight className="size-4" />
                   </a>
                 </div>
               </div>
@@ -302,38 +303,32 @@ export function AiDemoSite({ demo: raw, design }: { demo: AiDemoData; design: Ai
         </div>
       </section>
 
-      {/* Avaliações */}
-      {reviews.length > 0 && <section className="mx-auto w-full max-w-[80rem] px-5 py-14 sm:px-8 sm:py-24">
-        <div className="aid-r flex flex-wrap items-end justify-between gap-4">
-          <h2 className="aid-h text-[clamp(1.9rem,4.4vw,3.2rem)]" style={{ fontWeight: heroWeight, textTransform: heroTransform }}>
-            O que dizem os clientes
-          </h2>
-          {reviews.length > 0 && rating && <p className="aid-muted text-sm">★ {rating}{raw.google_rating_count ? ` · ${raw.google_rating_count} avaliações` : ""}</p>}
+      <section className="aid-hair border-y">
+        <div className="mx-auto grid w-full max-w-[80rem] gap-8 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-[1fr_1.14fr] md:items-center md:gap-16">
+          <div className="aid-r"><p className="aid-mono" style={{ color: palette.accent }}>Guia de atendimento</p><h2 className="aid-h mt-4 text-[clamp(1.9rem,4.4vw,3.2rem)]" style={{ fontWeight: heroWeight }}>{guide.title}</h2><p className="aid-muted mt-4 max-w-sm text-sm leading-relaxed">{guide.intro}</p></div>
+          <ol className="grid gap-3">{guide.steps.map((step, i) => <li key={step} className="aid-r aid-card aid-hair flex items-center gap-4 rounded-2xl border p-4 sm:p-5"><span aria-hidden="true" className="aid-mono aid-hair grid size-9 shrink-0 place-items-center rounded-full border" style={{ color: palette.accent }}>0{i + 1}</span><span className="text-sm font-medium leading-relaxed">{step}</span></li>)}</ol>
         </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-3">
-          {reviews.map((r, i) => (
-            <figure key={i} className="aid-r aid-card aid-hair rounded-[24px] border p-6" style={{ transitionDelay: `${i * 0.08}s` }}>
-              <div className="flex gap-0.5" style={{ color: palette.accent }}>
-                {Array.from({ length: r.rating }).map((_, k) => <Star key={k} className="size-4 fill-current" />)}
-              </div>
-              <blockquote className="mt-4 line-clamp-6 text-sm leading-relaxed">“{r.text}”</blockquote>
-              <figcaption className="aid-faint mt-4 text-xs">{r.author}{r.when ? ` · ${r.when}` : ""}</figcaption>
-            </figure>
-          ))}
-        </div>
+      </section>
+      {demo.address.trim() && <section className="mx-auto w-full max-w-[80rem] px-5 pt-14 sm:px-8 sm:pt-20">
+        <div className="aid-r aid-card aid-hair grid gap-6 rounded-[24px] border p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"><div><p className="aid-mono" style={{ color: palette.accent }}>No Google Maps</p><h2 className="aid-h mt-3 text-[clamp(1.8rem,4vw,3rem)]" style={{ fontWeight: heroWeight }}>Avaliações no Google</h2><p className="aid-muted mt-3 text-sm leading-relaxed">Consulte a nota e os relatos no perfil do estabelecimento, se estiver disponível no Google Maps.</p></div><a href={maps} target="_blank" rel="noreferrer" className="aid-pill aid-hair inline-flex min-h-11 w-fit items-center gap-2 rounded-full border px-5 text-sm font-medium">Consultar no Google Maps <ArrowUpRight className="size-4 shrink-0" /></a></div>
       </section>}
+      <section className="mx-auto grid w-full max-w-[80rem] gap-8 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+        <div className="aid-r"><p className="aid-mono" style={{ color: palette.accent }}>Perguntas frequentes</p><h2 className="aid-h mt-4 text-[clamp(1.9rem,4.4vw,3.2rem)]" style={{ fontWeight: heroWeight }}>Antes de entrar em contato</h2></div>
+        <div className="aid-r aid-card aid-hair rounded-[24px] border px-5 sm:px-7">{guide.faq.map(([q, a]) => <details className="aid-hair group border-b py-5 last:border-b-0" key={q}><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">{q}<ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" style={{ color: palette.accent }} /></summary><p className="aid-muted mt-3 max-w-prose text-sm leading-relaxed">{a}</p></details>)}</div>
+      </section>
 
       {/* CTA final */}
-      <section id="contato" className="aid-hair border-t">
+      <section id="contato" aria-label="Contato e localização" className="aid-hair aid-card border-t">
         <div className="mx-auto flex w-full max-w-[80rem] flex-col items-center px-5 py-20 text-center sm:px-8 sm:py-28">
           <p className="aid-r aid-mono" style={{ color: palette.accent }}>{"// "}Contato</p>
           <h2 className="aid-r aid-h mt-6 max-w-[16ch] text-[clamp(2.2rem,6.5vw,4.6rem)]" style={{ fontWeight: heroWeight, textTransform: heroTransform }}>
             Fale com {demo.name}
           </h2>
-          <p className="aid-r aid-muted mt-5 max-w-[30rem] text-base sm:text-lg">{contact ? "Fale com o negócio pelo WhatsApp." : "Telefone não informado nesta demonstração."}</p>
+          <p className="aid-r aid-muted mt-5 max-w-[30rem] text-base sm:text-lg">{guide.contact}</p>
           <div className="aid-r mt-9 flex flex-wrap items-center justify-center gap-3">
-            {contact && ctaButton(design.cta, genericMessage, true)}
+            {contact ? <a href={wa(genericMessage)} target="_blank" rel="noreferrer" className="aid-pill inline-flex min-h-12 items-center gap-2 rounded-full bg-[#14783d] px-6 text-sm font-medium text-white"><MessageCircle className="size-5" />Chamar no WhatsApp</a> : <p className="aid-muted text-sm">O WhatsApp não foi informado nesta demonstração.</p>}
           </div>
+          {contact && <p className="aid-r aid-muted mt-4 text-sm">{demo.phone}</p>}
           {demo.address.trim() && (
             <div className="aid-r mt-10 flex flex-wrap items-center justify-center gap-3">
               <span className="aid-muted inline-flex items-center gap-2 text-sm"><MapPin className="size-4" />{demo.address}</span>
