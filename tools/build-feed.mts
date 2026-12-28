@@ -37,7 +37,9 @@ type City = Parameters<typeof feedLeadsOf>[0];
 const manifest = JSON.parse(readFileSync(join(dataDir, 'manifest.json'), 'utf8')) as Manifest;
 if (!manifest.generatedAt) throw new Error('manifest.json sem generatedAt');
 
-const ids = readdirSync(join(dataDir, 'cities')).filter((f) => f.endsWith('.json.gz')).map((f) => f.replace(/\.json\.gz$/, ''));
+// Só arquivos de município (7 dígitos) contam: cities/ também guarda a baseline
+// semanal (_weekly-baseline.json.gz), que não é cidade e quebrava a contagem.
+const ids = readdirSync(join(dataDir, 'cities')).filter((f) => /^\d{7}\.json\.gz$/.test(f)).map((f) => f.replace(/\.json\.gz$/, ''));
 if (manifest.expectedCities && ids.length !== manifest.expectedCities) {
   throw new Error(`cidades no disco (${ids.length}) != expectedCities do manifesto (${manifest.expectedCities})`);
 }
